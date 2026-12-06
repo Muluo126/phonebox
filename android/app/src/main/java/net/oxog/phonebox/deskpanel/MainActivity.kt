@@ -66,7 +66,7 @@ import java.util.Locale
  */
 class MainActivity : Activity(), SensorEventListener {
 
-    private lateinit var web: WebView
+    private lateinit var web: PanelSurface
     /** False when Android could not start its WebView (#385): the activity then only shows why. */
     private val hasWeb get() = ::web.isInitialized
     private val panelLanguageTag = Regex("auto|[a-z]{2}(-[A-Za-z]{2,4})?")
@@ -452,7 +452,7 @@ class MainActivity : Activity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        link = AgentLink(this)
+        link = AgentLink(this, embeddedEngine = BuildConfig.FLAVOR == "embedded")
         // once per process, not per activity, on a thread of its own: this activity's executor may be shut down before it runs
         if (lastRunLogged.compareAndSet(false, true)) Thread({ logLastRun() }, "fd-last-run").apply { isDaemon = true }.start()
         fdChecks.scheduleWithFixedDelay({ checkFds() }, 1, 1, TimeUnit.MINUTES)
@@ -470,7 +470,20 @@ class MainActivity : Activity(), SensorEventListener {
             runOnUiThread { if (!destroyed) web.evaluateJavascript(js, null) }
         }
 
-        web = try { WebView(this) } catch (e: Exception) {
+        web = createPanelSurface() ?: return
+        if (BuildConfig.FLAVOR == "embedded") loadPanel()
+        else if (panelPreferences.getBoolean(STORAGE_MOVED, false)) loadPanel() else moveStorage()
+        hideSystemUi()
+        if (savedInstanceState == null) standbyNoteAgentWake(intent)   // not again after a configuration change
+        handlePairingLink(intent)
+    }
+
+    private fun createPanelSurface(): PanelSurface? =
+        EmbeddedPanelFactory.create(this, link, Bridge(), bridgeKey, panelBootstrap(), ::markHostAnswer)
+            ?: createSystemPanelSurface()
+
+    private fun createSystemPanelSurface(): PanelSurface? {
+        val nativeWeb = try { WebView(this) } catch (e: Exception) {
             // Some Android 5.1 vendor systems cannot start any WebView update ("Invalid reflection", #385): say so
             // instead of crashing at every launch.
             Log.e("PhoneBox", "WebView failed to start", e)
@@ -482,12 +495,12 @@ class MainActivity : Activity(), SensorEventListener {
                 gravity = Gravity.CENTER
                 setPadding(48, 48, 48, 48)
             })
-            return
+            return null
         }
-        web.setBackgroundColor(0xFF000000.toInt())
-        setContentView(web)
+        nativeWeb.setBackgroundColor(0xFF000000.toInt())
+        setContentView(nativeWeb)
 
-        with(web.settings) {
+        with(nativeWeb.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
@@ -497,17 +510,17 @@ class MainActivity : Activity(), SensorEventListener {
             // https page that loads http parts
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         }
-        web.isVerticalScrollBarEnabled = false
-        web.isHorizontalScrollBarEnabled = false
-        web.isHapticFeedbackEnabled = false
-        web.webChromeClient = object : WebChromeClient() {
+        nativeWeb.isVerticalScrollBarEnabled = false
+        nativeWeb.isHorizontalScrollBarEnabled = false
+        nativeWeb.isHapticFeedbackEnabled = false
+        nativeWeb.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR)
                     Log.e("PhoneBoxWeb", "${message.sourceId()}:${message.lineNumber()} ${message.message()}")
                 return true
             }
         }
-        web.webViewClient = object : WebViewClient() {
+        nativeWeb.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
                 if (url.host == ASSET_HOST && url.path?.startsWith("/agent/") == true)
@@ -536,15 +549,12 @@ class MainActivity : Activity(), SensorEventListener {
             }
         }
         if (documentStartKey)
-            WebViewCompat.addDocumentStartJavaScript(web, panelBootstrap(), setOf(PANEL_ORIGIN))
-        web.addJavascriptInterface(Bridge(), "Android")
+            WebViewCompat.addDocumentStartJavaScript(nativeWeb, panelBootstrap(), setOf(PANEL_ORIGIN))
+        nativeWeb.addJavascriptInterface(Bridge(), "Android")
         // Lets you debug the panel from the computer via chrome://inspect.
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
 
-        if (panelPreferences.getBoolean(STORAGE_MOVED, false)) loadPanel() else moveStorage()
-        hideSystemUi()
-        if (savedInstanceState == null) standbyNoteAgentWake(intent)   // not again after a configuration change
-        handlePairingLink(intent)
+        return SystemPanelSurface(nativeWeb)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -910,7 +920,7 @@ class MainActivity : Activity(), SensorEventListener {
         link.trackpadSocket.close()
         link.close()
         if (hasWeb) {
-            (web.parent as? ViewGroup)?.removeView(web) // a WebView must be detached before destroy()
+            (web.view.parent as? ViewGroup)?.removeView(web.view) // a WebView must be detached before destroy()
             web.destroy()
         }
         super.onDestroy()
@@ -966,7 +976,7 @@ class MainActivity : Activity(), SensorEventListener {
      * evaluateJavascript, which only reaches the main frame (see giveKey).
      */
     private val bridgeKey = java.util.UUID.randomUUID().toString()
-    private val documentStartKey by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }
+    private val documentStartKey by lazy { BuildConfig.FLAVOR != "embedded" && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }
 
     private fun panelBootstrap(): String {
         val configuration = resources.configuration

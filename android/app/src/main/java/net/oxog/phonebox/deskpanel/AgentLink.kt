@@ -35,7 +35,7 @@ import javax.net.ssl.X509TrustManager
  * The phone remembers every computer it was paired with; one is active over Wi-Fi (the one last plugged in, or the one
  * picked in the panel's page overview). A USB cable always wins: the plugged-in computer is used and becomes active.
  */
-class AgentLink(private val context: Context) {
+class AgentLink(private val context: Context, private val embeddedEngine: Boolean = false) {
 
     /** [transportUnknown]: the request may or may not have reached the computer (a POST whose write or answer was cut). */
     class Reply(val code: Int, val contentType: String?, val body: InputStream, val headers: Map<String, String> = emptyMap(),
@@ -320,6 +320,7 @@ class AgentLink(private val context: Context) {
         .take(6).joinToString("") { "%02x".format(it) }
     private val deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".filter { it in ' '..'~' }.trim().take(40)
     private val webViewInfo = runCatching {
+        if (embeddedEngine) return@runCatching "org.mozilla.geckoview/128.0.20240725162350"
         WebViewCompat.getCurrentWebViewPackage(context)?.let { p ->
             "${p.packageName}/${p.versionName ?: ""}".filter { it in ' '..'~' }.trim().take(80)
         } ?: ""
@@ -328,6 +329,7 @@ class AgentLink(private val context: Context) {
     // way (com.huawei.webview 15.0.4.326 runs a modern Chromium), so the package version alone can't tell (#1255).
     private val webViewEngine by lazy {
         runCatching {
+            if (embeddedEngine) return@runCatching "Gecko/128.0"
             Regex("""Chrome/(\d{1,3}(?:\.\d{1,6}){0,3})""").find(WebSettings.getDefaultUserAgent(context))?.groupValues?.get(1) ?: ""
         }.getOrDefault("")
     }

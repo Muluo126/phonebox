@@ -12,6 +12,7 @@ fun signingValue(name: String): String? =
 android {
     namespace = "net.oxog.phonebox.deskpanel"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "net.oxog.phonebox.deskpanel"
@@ -45,6 +46,17 @@ android {
         buildConfig = true
     }
 
+    flavorDimensions += "engine"
+    productFlavors {
+        create("system") { dimension = "engine" }
+        create("embedded") {
+            dimension = "engine"
+            versionNameSuffix = "-gecko128"
+            // Old vendor phones often have a 32-bit Android userspace, even on ARM64 hardware.
+            ndk { abiFilters += "armeabi-v7a" }
+        }
+    }
+
     lint {
         // Unsupported framework calls can crash old phones before the panel opens.
         fatal += "NewApi"
@@ -60,10 +72,26 @@ android {
 }
 
 dependencies {
+    "embeddedImplementation"("org.mozilla.geckoview:geckoview:128.0.20240725162350")
     implementation("androidx.webkit:webkit:1.12.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("junit:junit:4.13.2")
     // android.jar's org.json is a stub on the JVM; the real one lets the unit tests build and read JSON
     testImplementation("org.json:json:20240303")
+}
+
+// Preserve the APK paths used by upstream CI while exposing both engine flavors.
+// New scripts can use the flavor-specific paths directly.
+listOf("Debug", "Release").forEach { variant ->
+    val directory = variant.lowercase()
+    tasks.matching { it.name == "assembleSystem$variant" }.configureEach {
+        doLast {
+            copy {
+                from(layout.buildDirectory.file("outputs/apk/system/$directory/app-system-$directory.apk"))
+                into(layout.buildDirectory.dir("outputs/apk/$directory"))
+                rename { "app-$directory.apk" }
+            }
+        }
+    }
 }
