@@ -1,5 +1,5 @@
 <# Dispatch the gated GitHub Actions release workflow for the current main commit. #>
-param([switch]$Draft, [switch]$Publish)
+param([switch]$Draft, [switch]$Publish, [switch]$SkipMacosArm64)
 $ErrorActionPreference = 'Stop'
 if ($Draft -and $Publish) { throw 'Choose either -Draft or -Publish' }
 $root = Split-Path $PSScriptRoot
@@ -13,6 +13,6 @@ $originUrl = git -C $root remote get-url origin
 if ($LASTEXITCODE -or $originUrl -notmatch 'github\.com[:/](?<repo>[^/]+/[^/]+?)(?:\.git)?$') { throw 'origin must be a GitHub repository' }
 $releaseRepo = $Matches.repo
 $version = ([xml](Get-Content -LiteralPath (Join-Path $root 'agent/PhoneBox.Agent/PhoneBox.Agent.csproj') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-gh workflow run release.yml --repo $releaseRepo --ref main -f ('version=' + $version) -f ('draft=' + (-not $Publish.IsPresent).ToString().ToLowerInvariant())
+gh workflow run release.yml --repo $releaseRepo --ref main -f ('version=' + $version) -f ('draft=' + (-not $Publish.IsPresent).ToString().ToLowerInvariant()) -f ('skip_macos_arm64=' + $SkipMacosArm64.IsPresent.ToString().ToLowerInvariant())
 if ($LASTEXITCODE) { throw 'Release workflow dispatch failed' }
 Write-Host 'Release dispatched. Follow the workflow and complete docs/RELEASING.md.'

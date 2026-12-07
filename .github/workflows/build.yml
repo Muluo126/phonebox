@@ -23,6 +23,7 @@ jobs:
       - run: |
           python3 tools/check-release.py
           python3 tools/test-release-preflight.py
+          python3 tools/test-release-matrix.py
           python3 tools/test-winget-manifests.py
 
   android:

@@ -21,6 +21,11 @@ on:
         type: boolean
         default: true
 
+      skip_macos_arm64:
+        description: Omit native Apple Silicon artifacts when hosted ARM64 capacity is unavailable
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
@@ -38,6 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      agent_matrix: ${{ steps.matrix.outputs.value }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: v
@@ -47,6 +53,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 tools/release-preflight.py --version "$REQUESTED_VERSION" >> "$GITHUB_OUTPUT"
+      - id: matrix
+        name: Select release architectures
+        env:
+          SKIP_MACOS_ARM64: ${{ inputs.skip_macos_arm64 }}
+        run: python3 tools/release-matrix.py >> "$GITHUB_OUTPUT"
       - name: Check release metadata
         run: python3 tools/check-release.py
       - name: Check required signing secrets
@@ -105,15 +116,8 @@ jobs:
   agent:
     needs: [version, checks]
     strategy:
-      matrix:
-        include:
-          - { os: windows-latest, rid: win-x64, tfm: net10.0-windows10.0.19041.0 }
-          - { os: windows-11-arm, rid: win-arm64, tfm: net10.0-windows10.0.19041.0 }
-          - { os: ubuntu-latest, rid: linux-x64, tfm: net10.0 }
-          - { os: ubuntu-24.04-arm, rid: linux-arm64, tfm: net10.0 }
-          # ARM64 releases require a native runner even though routine macOS CI uses Intel capacity.
-          - { os: macos-15, rid: osx-arm64, tfm: net10.0 }
-          - { os: macos-15-intel, rid: osx-x64, tfm: net10.0 }
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.version.outputs.agent_matrix) }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -226,11 +230,21 @@ jobs:
         run: cp "$BUNDLE" "dist/PhoneBox-${{ needs.version.outputs.version }}.intoto.jsonl"
       - name: Checksums
         working-directory: dist
+        env:
+          SKIP_MACOS_ARM64: ${{ inputs.skip_macos_arm64 }}
         run: |
-          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 12
-          test "$(find . -maxdepth 1 -type f -name '*.zip' | wc -l)" -eq 6
+          if [ "$SKIP_MACOS_ARM64" = true ]; then expected_files=10; expected_zips=5; expected_dmgs=1; else expected_files=12; expected_zips=6; expected_dmgs=2; fi
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq "$expected_files"
+          test "$(find . -maxdepth 1 -type f -name '*.zip' | wc -l)" -eq "$expected_zips"
           test -f "PhoneBoxAgent-${{ needs.version.outputs.version }}-win-arm64.zip"
-          test "$(find . -maxdepth 1 -type f -name '*.dmg' | wc -l)" -eq 2
+          if [ "$SKIP_MACOS_ARM64" = true ]; then
+            test ! -e "PhoneBoxAgent-${{ needs.version.outputs.version }}-osx-arm64.zip"
+            test ! -e "PhoneBox-${{ needs.version.outputs.version }}-osx-arm64.dmg"
+          else
+            test -f "PhoneBoxAgent-${{ needs.version.outputs.version }}-osx-arm64.zip"
+            test -f "PhoneBox-${{ needs.version.outputs.version }}-osx-arm64.dmg"
+          fi
+          test "$(find . -maxdepth 1 -type f -name '*.dmg' | wc -l)" -eq "$expected_dmgs"
           test "$(find . -maxdepth 1 -type f -name '*-setup.exe' | wc -l)" -eq 1
           test "$(find . -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 2
           sha256sum * > "SHA256SUMS-${{ needs.version.outputs.version }}.txt"
@@ -247,6 +261,14 @@ jobs:
 
           ---
           [Code signing policy](https://github.com/ersinkoc/phonebox#code-signing-policy) · [Privacy policy](https://github.com/ersinkoc/phonebox/blob/main/PRIVACY.md)
+          EOF
+      - name: Disclose omitted ARM64 artifacts
+        if: inputs.skip_macos_arm64
+        run: |
+          cat >> notes.md <<'EOF'
+
+          ### Platform availability
+          This release omits native macOS ARM64 (Apple Silicon) ZIP and DMG artifacts because GitHub-hosted ARM64 runners could not be allocated. Intel macOS artifacts are included and tested natively. Apple Silicon native builds were not validated for this release; existing ARM64 installations should remain on their previous version.
           EOF
       - name: Create the release
         env:
