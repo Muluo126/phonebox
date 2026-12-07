@@ -94,3 +94,21 @@ test('no weather widget and no AOD means no weather request', async ({ page }) =
   await page.evaluate(async () => (await import('/panel/main.js')).loadWeather(true));
   expect(await page.evaluate(() => window.weatherCalls)).toEqual([]);
 });
+
+test('a legacy demo configuration without weather still uses the default Open-Meteo coordinates', async ({ page }) => {
+  await seed(page, {});
+  await page.evaluate(() => {
+    const cfg = JSON.parse(localStorage.getItem('pb-demo-config'));
+    delete cfg.weather;
+    localStorage.setItem('pb-demo-config', JSON.stringify(cfg));
+  });
+  const locations = [];
+  await page.route('https://api.open-meteo.com/**', route => {
+    const url = new URL(route.request().url());
+    locations.push([url.searchParams.get('latitude'), url.searchParams.get('longitude')]);
+    return route.fulfill({ json: { current: { temperature_2m: 9, apparent_temperature: 7, weather_code: 0, is_day: 1 }, hourly: { time: [] }, daily: { time: [], temperature_2m_max: [], temperature_2m_min: [] } } });
+  });
+  await page.goto('/panel/');
+  await expect(page.locator('.w-weather')).toContainText('9');
+  expect(locations).toContainEqual(['59.437', '24.745']);
+});

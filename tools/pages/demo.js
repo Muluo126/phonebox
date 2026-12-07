@@ -155,7 +155,7 @@
   function publicConfig(c) {
     const options = (w) => w.type === 'command' ? Object.fromEntries(Object.entries(w.options || {}).filter(([k]) => k === 'title' || k === 'interval')) : w.options ?? null;
     return {
-      weather: (({ caiyunToken, caiyunSecret, ...weather }) => weather)(c.weather || {}), codexBar: c.codexBar, night: c.night, display: c.display,
+      weather: c.weather ? (({ caiyunToken, caiyunSecret, ...weather }) => weather)(c.weather) : undefined, codexBar: c.codexBar, night: c.night, display: c.display,
       // homePage: the agent sends a device's own home page (Settings › Phones); the demo has no devices, so a config
       // that sets it stands in for one (see device-panel.spec.js)
       homePage: c.homePage ?? null,
