@@ -12,14 +12,14 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (must match the source version)
+        description: Release version (blank uses the source version)
         type: string
-        required: true
-        default: '0.10.15'
+        required: false
+        default: ''
       draft:
         description: Create the release as a draft
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -44,17 +44,9 @@ jobs:
         name: Read and check the version
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' agent/PhoneBox.Agent/PhoneBox.Agent.csproj | head -n1)
-          if [ "$REQUESTED_VERSION" != "$v" ]; then echo "::error::requested version must match the source version ($v)"; exit 1; fi
-          grep -q "versionName = \"$v\"" android/app/build.gradle.kts || { echo "::error::android versionName does not match $v"; exit 1; }
-          set +e
-          git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null
-          tag_status=$?
-          set -e
-          if [ "$tag_status" -eq 0 ]; then echo "::error::v$v is already released; bump the version first"; exit 1; fi
-          if [ "$tag_status" -ne 2 ]; then echo "::error::could not check existing release tags"; exit "$tag_status"; fi
-          echo "version=$v" >> "$GITHUB_OUTPUT"
+          python3 tools/release-preflight.py --version "$REQUESTED_VERSION" >> "$GITHUB_OUTPUT"
       - name: Check release metadata
         run: python3 tools/check-release.py
       - name: Check required signing secrets
@@ -97,9 +89,10 @@ jobs:
           PHONEBOX_KEY_PASSWORD: ${{ secrets.PHONEBOX_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --console=plain
+          ./gradlew assembleSystemRelease assembleEmbeddedRelease --console=plain
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-release.apk "../dist/PhoneBox-${{ needs.version.outputs.version }}.apk"
+          cp app/build/outputs/apk/system/release/app-system-release.apk "../dist/PhoneBox-${{ needs.version.outputs.version }}.apk"
+          cp app/build/outputs/apk/embedded/release/app-embedded-release.apk "../dist/PhoneBox-${{ needs.version.outputs.version }}-gecko128-armv7.apk"
       - name: Remove the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.keystore"
@@ -107,6 +100,7 @@ jobs:
         with:
           name: release-apk
           path: dist/
+          if-no-files-found: error
 
   agent:
     needs: [version, checks]
@@ -128,8 +122,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - name: Unit tests
-        run: dotnet test agent/PhoneBox.Agent.Tests --nologo
       # Self-contained single file: no .NET runtime to install. Not compressed (the zip is barely smaller and a
       # compressed bundle costs about 90 MB more memory in a process that runs all day); native libraries stay
       # loose next to the exe instead of being extracted to the temp folder at run time.
@@ -234,12 +226,12 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: |
-          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 11
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 12
           test "$(find . -maxdepth 1 -type f -name '*.zip' | wc -l)" -eq 6
           test -f "PhoneBoxAgent-${{ needs.version.outputs.version }}-win-arm64.zip"
           test "$(find . -maxdepth 1 -type f -name '*.dmg' | wc -l)" -eq 2
           test "$(find . -maxdepth 1 -type f -name '*-setup.exe' | wc -l)" -eq 1
-          test "$(find . -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 1
+          test "$(find . -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 2
           sha256sum * > "SHA256SUMS-${{ needs.version.outputs.version }}.txt"
           cat "SHA256SUMS-${{ needs.version.outputs.version }}.txt"
       - name: Release notes from CHANGELOG.md
@@ -263,7 +255,7 @@ jobs:
           gh release create "v$v" dist/* --title "PhoneBox $v" --notes-file notes.md --target "${{ github.sha }}" ${{ inputs.draft && '--draft' || '' }}
       # a draft's downloads are not public yet, so the package manifests follow only published releases
       - name: Update the Scoop bucket and the winget manifests
-        if: ${{ !inputs.draft }}
+        if: ${{ !inputs.draft && github.repository == 'ersinkoc/phonebox' }}
         run: |
           v="${{ needs.version.outputs.version }}"
           sha=$(sha256sum "dist/PhoneBoxAgent-$v-win-x64.zip" | cut -d' ' -f1)

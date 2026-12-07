@@ -60,11 +60,11 @@ class InstallerTests(unittest.TestCase):
                 os.utime(apk, (1, 1))
                 (android / 'gradlew').write_text(
                     '#!/bin/sh\n'
-                    'mkdir -p app/build/outputs/apk/release\n'
-                    'printf %s built > app/build/outputs/apk/release/app-release.apk\n',
+                    'mkdir -p app/build/outputs/apk/system/release\n'
+                    'printf %s built > app/build/outputs/apk/system/release/app-system-release.apk\n',
                     encoding='utf-8',
                 )
-                apk = android / 'app/build/outputs/apk/release/app-release.apk'
+                apk = android / 'app/build/outputs/apk/system/release/app-system-release.apk'
 
             commands = root / 'bin'
             commands.mkdir()

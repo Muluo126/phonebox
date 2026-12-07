@@ -1057,7 +1057,7 @@ export function renderStatus(el, o = {}) {
     // a phone not on USB (its port may only charge) gets the app from the agent itself when tapped (#1274), when the agent
     // can hand it over (u.wifiApk: a release with SHA256SUMS, and an agent that has the path); otherwise it still says to
     // plug in USB
-    const tap = appOld && via !== 'usb' && !!u.wifiApk && !!bridge?.updateApp;
+    const tap = appOld && !window.__phoneboxEmbedded && via !== 'usb' && !!u.wifiApk && !!bridge?.updateApp;
     const text = appUpdateNote || (!appOld || via === 'usb' ? t('status.updateAvailable', { version: u.latest })
       : t(tap ? 'status.updateTap' : 'status.updateUsb', { version: u.latest }));
     const s = h('span', 'upd' + (tap ? ' tap' : ''), rich(text));

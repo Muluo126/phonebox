@@ -90,7 +90,7 @@
     // A WebView older than Chromium 80 can't run the panel at all (modules, ?. and ??): the stock WebView of Android 5
     // and 6 until it is updated. The panel would stay black, so say what to do, in English as the translations come
     // with the code it can't run, and keep it up: there is nothing behind it.
-    var runs = 'noModule' in document.createElement('script');
+    var runs = window.__phoneboxEmbedded || 'noModule' in document.createElement('script');
     try { new Function('return ({ a: 1 })?.a ?? 1_0'); } catch (_) { runs = false; }
     if (!runs) {
       var text = el.querySelector('span');
@@ -109,7 +109,7 @@
       return;
     }
     // The notice names Android System WebView and Chrome; the iOS shell's WebKit is part of the OS and can't be updated that way.
-    if (window.__phoneboxIOS) return;
+    if (window.__phoneboxIOS || window.__phoneboxEmbedded) return;
     if (window.CSS && typeof CSS.supports === 'function' && CSS.supports('font-size', '1cqw')) return;
     try { if (sessionStorage.getItem('pb-wv-dismissed') === '1') return; } catch (_) {}
     el.hidden = false; el.style.display = 'flex';

@@ -68,7 +68,7 @@ import java.util.Locale
  */
 class MainActivity : Activity(), SensorEventListener {
 
-    private lateinit var web: WebView
+    private lateinit var web: PanelSurface
     /** False when Android could not start its WebView (#385): the activity then only shows why. */
     private val hasWeb get() = ::web.isInitialized
     private val panelLanguageTag = Regex("auto|[a-z]{2}(-[A-Za-z]{2,4})?")
@@ -460,7 +460,7 @@ class MainActivity : Activity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        link = AgentLink(this)
+        link = AgentLink(this, embeddedEngine = BuildConfig.FLAVOR == "embedded")
         // once per process, not per activity, on a thread of its own: this activity's executor may be shut down before it runs
         if (lastRunLogged.compareAndSet(false, true)) Thread({ logLastRun() }, "fd-last-run").apply { isDaemon = true }.start()
         fdChecks.scheduleWithFixedDelay({ checkFds() }, 1, 1, TimeUnit.MINUTES)
@@ -478,10 +478,13 @@ class MainActivity : Activity(), SensorEventListener {
             runOnUiThread { if (!destroyed) web.evaluateJavascript(js, null) }
         }
 
-        web = createPanelWebView() ?: run { showWebViewFailure(); return }
-        setContentView(web)
+        web = EmbeddedPanelFactory.create(this, link, Bridge(), bridgeKey, panelBootstrap(), ::markHostAnswer)
+            ?: createPanelWebView()?.let { SystemPanelSurface(it) }
+            ?: run { showWebViewFailure(); return }
+        setContentView(web.view)
 
-        if (panelPreferences.getBoolean(STORAGE_MOVED, false)) loadPanel() else moveStorage()
+        if (BuildConfig.FLAVOR == "embedded") loadPanel()
+        else if (panelPreferences.getBoolean(STORAGE_MOVED, false)) loadPanel() else moveStorage()
         hideSystemUi()
         if (savedInstanceState == null) standbyNoteAgentWake(intent)   // not again after a configuration change
         handlePairingLink(intent)
@@ -581,11 +584,11 @@ class MainActivity : Activity(), SensorEventListener {
     /** A dead renderer leaves its WebView unusable: destroy it, put a fresh one in the window, and load the panel again.
      *  The page restores its own night screen from storage; immersive mode and the standby screen hold are re-applied. */
     private fun recoverPanelWebView(gone: WebView) {
-        if (destroyed || isFinishing || isDestroyed || gone !== web) return // a late callback from an old view
+        if (destroyed || isFinishing || isDestroyed || gone !== web.view) return // a late callback from an old view
         (gone.parent as? ViewGroup)?.removeView(gone)
         gone.destroy()
         val fresh = createPanelWebView() ?: run { showWebViewFailure(); return }
-        web = fresh
+        web = SystemPanelSurface(fresh)
         setContentView(fresh)
         hideSystemUi()
         standbyApplyKeepAwake()
@@ -964,7 +967,7 @@ class MainActivity : Activity(), SensorEventListener {
         link.trackpadSocket.close()
         link.close()
         if (hasWeb) {
-            (web.parent as? ViewGroup)?.removeView(web) // a WebView must be detached before destroy()
+            (web.view.parent as? ViewGroup)?.removeView(web.view) // a WebView must be detached before destroy()
             web.destroy()
         }
         super.onDestroy()
@@ -1020,7 +1023,7 @@ class MainActivity : Activity(), SensorEventListener {
      * evaluateJavascript, which only reaches the main frame (see giveKey).
      */
     private val bridgeKey = java.util.UUID.randomUUID().toString()
-    private val documentStartKey by lazy { runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }.getOrDefault(false) }
+    private val documentStartKey by lazy { BuildConfig.FLAVOR != "embedded" && runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }.getOrDefault(false) }
 
     private fun panelBootstrap(): String {
         val configuration = resources.configuration
@@ -1434,7 +1437,7 @@ class MainActivity : Activity(), SensorEventListener {
          * callback holding this activity. The download itself runs on the updater's own worker.
          */
         @JavascriptInterface
-        fun updateApp(key: String) { if (ok(key)) runOnUiThread { if (!destroyed) appUpdateLazy.value.start() } }
+        fun updateApp(key: String) { if (ok(key) && BuildConfig.FLAVOR != "embedded") runOnUiThread { if (!destroyed) appUpdateLazy.value.start() } }
     }
 
     companion object {
