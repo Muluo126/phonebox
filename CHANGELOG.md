@@ -2,8 +2,13 @@
 
 ## Unreleased
 
-- Forecast: show the number of days actually displayed instead of a fixed seven-day title, including Caiyun plans
-  that return three days. The daily range option no longer promises seven days.
+## 0.10.15 — 2026-12-07
+
+- Daily forecasts follow the selected source: Open-Meteo shows a seven-day forecast, Caiyun a three-day forecast.
+- Caiyun daily cards include high, low and mean temperature, rain probability and mean intensity, wind speed and
+  direction, and all-day humidity. Switch between all day, daytime (08–20) and nighttime (20–08 next day).
+- More data shows rain and humidity ranges, minimum/maximum wind, cloud cover, pressure and visibility. Missing
+  measurements remain unavailable; all-day humidity is never presented as a separate daytime/nighttime forecast.
 
 ## 0.10.14 — 2026-12-07
 

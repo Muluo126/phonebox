@@ -51,6 +51,61 @@ public class CaiyunWeatherTests
     }
 
     [Fact]
+    public void DailyDetailsKeepDayNightStatisticsAlignedAndDoNotInventPeriodHumidity()
+    {
+        var data = Data();
+        var daily = data["result"]!["daily"]!.AsObject();
+        daily["temperature"]![0]!["avg"] = 20;
+        daily["temperature_08h_20h"] = JsonNode.Parse("""
+            [{"date":"2026-12-08T00:00+08:00","min":19,"max":26,"avg":23},
+             {"date":"2026-12-07T00:00+08:00","min":18,"max":24,"avg":21}]
+            """);
+        daily["temperature_20h_32h"] = JsonNode.Parse("""
+            [{"date":"2026-12-07T00:00+08:00","min":16,"max":19,"avg":17.5}]
+            """);
+        daily["precipitation_08h_20h"] = JsonNode.Parse("""
+            [{"date":"2026-12-07T00:00+08:00","min":0,"max":1.5,"avg":0.2,"probability":65}]
+            """);
+        daily["wind_20h_32h"] = JsonNode.Parse("""
+            [{"date":"2026-12-07T00:00+08:00","min":{"speed":3,"direction":15},
+              "max":{"speed":18,"direction":60},"avg":{"speed":9,"direction":30}}]
+            """);
+        daily["humidity"] = JsonNode.Parse("""
+            [{"date":"2026-12-07T00:00+08:00","min":0.6,"max":0.9,"avg":0.8}]
+            """);
+        daily["pressure"] = JsonNode.Parse("""
+            [{"date":"2026-12-07T00:00+08:00","min":100000,"max":102000,"avg":101325}]
+            """);
+        var details = CaiyunWeather.Normalize(JsonNode.Parse(data.ToJsonString())!.AsObject(), Now)["daily"]!["caiyun_details"]!.AsArray();
+        Assert.Equal(2, details.Count);
+        Assert.Equal(20, details[0]!["all"]!["temperature"]!["avg"]!.GetValue<double>());
+        Assert.Equal(21, details[0]!["day"]!["temperature"]!["avg"]!.GetValue<double>());
+        Assert.Equal(23, details[1]!["day"]!["temperature"]!["avg"]!.GetValue<double>());
+        Assert.Equal(17.5, details[0]!["night"]!["temperature"]!["avg"]!.GetValue<double>());
+        Assert.Equal(0.2, details[0]!["day"]!["precipitation"]!["avg"]!.GetValue<double>()); // mm/h, not a daily total
+        Assert.Equal(65, details[0]!["day"]!["precipitation"]!["probability"]!.GetValue<double>());
+        Assert.Equal(9, details[0]!["night"]!["wind"]!["avg"]!["speed"]!.GetValue<double>()); // km/h
+        Assert.Equal(30, details[0]!["night"]!["wind"]!["avg"]!["direction"]!.GetValue<double>());
+        Assert.Equal(80, details[0]!["all"]!["humidity"]!["avg"]!.GetValue<double>());
+        Assert.Equal(1013.25, details[0]!["all"]!["pressure"]!["avg"]!.GetValue<double>());
+        Assert.Null(details[0]!["night"]!["humidity"]!["avg"]);
+        Assert.Null(details[1]!["night"]!["temperature"]!["avg"]);
+    }
+
+    [Fact]
+    public void CaiyunDailyForecastIsLimitedToThreeDaysEvenWithLongerPlan()
+    {
+        var data = Data();
+        data["result"]!["daily"]!["temperature"] = new JsonArray(Enumerable.Range(7, 7).Select(day => (JsonNode)new JsonObject
+        {
+            ["date"] = $"2026-12-{day:00}T00:00+08:00", ["min"] = 16, ["max"] = 24, ["avg"] = 20,
+        }).ToArray());
+        var daily = CaiyunWeather.Normalize(JsonNode.Parse(data.ToJsonString())!.AsObject(), Now)["daily"]!;
+        Assert.Equal(3, daily["time"]!.AsArray().Count);
+        Assert.Equal(3, daily["caiyun_details"]!.AsArray().Count);
+    }
+
+    [Fact]
     public void OptionalForecastsAndHumidityCanBeAbsent()
     {
         var data = Data(); var r = data["result"]!.AsObject();
@@ -82,6 +137,7 @@ public class CaiyunWeatherTests
             Assert.Equal("api.caiyunapp.com", request.RequestUri!.Host);
             Assert.Contains("/119.", request.RequestUri.AbsolutePath); // longitude first
             Assert.True(request.Headers.Contains("x-cy-signature"));
+            Assert.Contains("dailysteps=3", request.RequestUri.Query);
             await Task.Delay(10);
             return new(HttpStatusCode.OK) { Content = new StringContent(Fixture) };
         }));
