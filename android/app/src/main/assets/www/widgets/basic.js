@@ -66,11 +66,15 @@ W.forecast = {
   create(box, { o }) {
     const daily = o.mode === 'daily';
     const row = h('div', 'fc');
-    box.append(h('div', 'w-title', en(daily ? '7-day forecast' : 'Next hours'), h('span', 'w-sub', '')), row);
+    const title = h('span', null, tp(daily ? 'Forecast' : 'Next hours'));
+    box.append(h('div', 'w-title', title, h('span', 'w-sub', '')), row);
     return {
       update() {
         const w = D.weather;
-        if (!w?.hourly || !w?.daily) { row.replaceChildren(h('div', 'empty', D.weather === null ? t('w.loading') : t('w.weatherUnavailable'))); return; }
+        if (!w?.hourly || !w?.daily) {
+          title.textContent = tp(daily ? 'Forecast' : 'Next hours');
+          row.replaceChildren(h('div', 'empty', D.weather === null ? t('w.loading') : t('w.weatherUnavailable'))); return;
+        }
         box.querySelector('.w-sub').textContent = cfg.weather?.city || '';
         const vertical = box.clientHeight > box.clientWidth * 0.9;
         const room = vertical ? box.clientHeight - 30 : box.clientWidth - 16;
@@ -101,6 +105,7 @@ W.forecast = {
               h('span', 'fc-v', wxDeg(hr.temperature_2m[i]) + '°'), h('span', 'fc-r', rain >= 20 ? rich(`💧${rain}%`) : '')));
           }
         }
+        if (daily) title.textContent = cells.length ? tpv('{n}-day forecast', { n: cells.length }) : tp('Forecast');
         row.replaceChildren(...cells);
       },
     };

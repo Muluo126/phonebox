@@ -2051,7 +2051,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "% load": "부하%",
       "5-hour": "5시간",
       "5-hour session": "5시간 세션",
-      "7-day forecast": "7일 예보",
+      "{n}-day forecast": "{n}일 예보",
       "Active": "활성화됨",
       "Add a calendar in Settings › General": "설정 › 일반에서 캘린더 추가하기",
       "Add rules in Settings › Rules": "설정 › 규칙에서 규칙 추가",

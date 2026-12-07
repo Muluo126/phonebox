@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Forecast: show the number of days actually displayed instead of a fixed seven-day title, including Caiyun plans
+  that return three days. The daily range option no longer promises seven days.
+
 ## 0.10.14 — 2026-12-07
 
 - Weather: choose **Caiyun Weather** or Open-Meteo in Settings. Caiyun supports a v2.6 Token or an App Key and App

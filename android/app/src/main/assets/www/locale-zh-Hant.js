@@ -2051,7 +2051,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "% load": "負載",
       "5-hour": "5 小時",
       "5-hour session": "5 小時工作階段",
-      "7-day forecast": "七天預報",
+      "{n}-day forecast": "{n}天預報",
       "Active": "活躍",
       "Add a calendar in Settings › General": "在「設定 › 一般」新增日曆",
       "Add rules in Settings › Rules": "在「設定 › 規則」新增規則",
