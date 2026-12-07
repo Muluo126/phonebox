@@ -58,6 +58,14 @@
   sound from the list the agent read plays. Discord's cooldown and Nitro limits stay, with Discord's own message
   (#922).
 
+## 0.10.16 — 2026-12-08
+
+- Add a separate ARMv7 APK with embedded GeckoView 128 for Android 5.1 vendor phones whose system WebView cannot be updated. Physical-device compatibility is still experimental; embedded upgrades are manual.
+- Build and publish system WebView and embedded APKs separately, with checksums and provenance for both. Prevent desktop USB/Wi-Fi updates from replacing an embedded build with the system build.
+- Default new installations and update configurations to this fork, preserving existing user-configured repositories. Skip upstream Scoop/winget publication in fork releases.
+- Read release versions from source when the dispatch input is blank, default to draft releases, and distinguish existing tags from releases without moving tags or overwriting assets.
+- Run routine macOS and iOS Simulator checks on Intel hosted runners after repeated ARM64 runner allocation failures; retain native ARM64 checks for release artifacts.
+
 ## 0.10.15 — 2026-12-07
 
 - Daily forecasts follow the selected source: Open-Meteo shows a seven-day forecast, Caiyun a three-day forecast.
