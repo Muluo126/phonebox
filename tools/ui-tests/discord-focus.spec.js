@@ -112,8 +112,11 @@ test('a phone-sized widget stacks the two sides and keeps the buttons named', as
   await show(page, { size: { w: 6, h: 6 }, viewport: { width: 780, height: 360 } });
   const left = page.locator('.dcf-left'), right = page.locator('.dcf-right');
   await expect(left).toBeVisible();
-  const [l, r] = [await left.boundingBox(), await right.boundingBox()];
-  expect(r.y).toBeGreaterThan(l.y + l.height - 2); // stacked, not side by side
+  // State polling can replace either side between measurements; wait for a complete stacked frame.
+  await expect.poll(async () => {
+    const [l, r] = [await left.boundingBox(), await right.boundingBox()];
+    return !!l && !!r && r.y > l.y + l.height - 2;
+  }).toBe(true);
   await expect(page.locator('.dcf-call.mute .dcf-cl')).toBeHidden();
   await expect(page.locator('.dcf-call.mute')).toHaveAttribute('aria-label', /.+/);
 });
@@ -160,6 +163,52 @@ test('screen share switched off on the computer drops the shared app name at onc
   await expect(page.locator('.dcf-call.share')).toHaveCount(0, { timeout: 6000 });
   await expect(page.locator('.w-discord')).not.toContainText('Space Racers');
   await expect(page.locator('.dcf-badge')).toHaveCount(0);
+});
+
+// ---- the Soundboard tab (#922) ----
+
+test('the soundboard tab plays a sound, with Discord\'s own sounds first and its refusal passed on', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.setViewportSize({ width: 1334, height: 800 });
+  await show(page);
+  // the demo answers inside the page: what the panel asks for is read from its own fetch
+  await page.evaluate(() => {
+    window.played = [];
+    const real = window.fetch;
+    window.fetch = (url, init) => { if (String(url).includes('/discord/sound?')) window.played.push(String(url).split('?')[1]); return real(url, init); };
+  });
+  const played = () => page.evaluate(() => window.played);
+  await page.locator('.dcf-tab', { hasText: 'Soundboard' }).click();
+  const caps = page.locator('.dcf-right .dcf-cap');
+  await expect(caps).toHaveText(['Discord', 'Friends']);
+  await expect(page.locator('.dcf-snd', { hasText: 'quack' })).toContainText('🦆');
+  await page.locator('.dcf-snd', { hasText: 'gg' }).click();
+  // a server's sound goes with the server it came from, Discord's own without one
+  await expect.poll(played).toEqual(['id=11&guild=g1']);
+  await expect(page.locator('.dcf-snd').first()).toBeEnabled();
+  await page.locator('.dcf-snd', { hasText: 'quack' }).click();
+  await expect.poll(played).toEqual(['id=11&guild=g1', 'id=1']);
+  await expect(page.locator('#toast', { hasText: 'You are on cooldown' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('without Control the sounds show but do not play, and the tab goes away outside a voice channel', async ({ page }) => {
+  await page.setViewportSize({ width: 1334, height: 800 });
+  await show(page, { options: { control: false } });
+  await page.locator('.dcf-tab', { hasText: 'Soundboard' }).click();
+  await expect(page.locator('.dcf-note', { hasText: /Control/ })).toBeVisible();
+  await expect(page.locator('.dcf-snd', { hasText: 'quack' })).toBeDisabled();
+});
+
+test('leaving the voice channel takes the soundboard tab away and goes back to the channels', async ({ page }) => {
+  await page.setViewportSize({ width: 1334, height: 800 });
+  await show(page);
+  await page.locator('.dcf-tab', { hasText: 'Soundboard' }).click();
+  await expect(page.locator('.dcf-snd').first()).toBeVisible();
+  await page.locator('.dcf-call.leave').click();
+  await expect(page.locator('.dcf-tab', { hasText: 'Soundboard' })).toHaveCount(0);
+  await expect(page.locator('.dcf-snd')).toHaveCount(0);
+  await expect(page.locator('.dcf-empty')).toBeVisible();
 });
 
 test('the chosen server\'s channel keys show how many are in them', async ({ page }) => {

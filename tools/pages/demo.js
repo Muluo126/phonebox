@@ -54,7 +54,7 @@
     const action = (id, label, kind, target, value = 0) => ({ id, label, kind, target, argument: null, value, device: null });
     // every section the agent serves, with its defaults (Config.cs), so the settings page shows what a real one does
     c = {
-      codexBar: { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 },
+      codexBar: { providers: ['claude', 'codex', 'antigravity', 'grok', 'vibe'], rotate: true, pageSize: 2, rotateInterval: 8 },
       controls: { allowListening: false, allowPower: false, actions: [
         action('build', 'Build', 'task', 'npm run build'), action('tests', 'Run tests', 'task', 'npm test'),
         action('web', 'Web dev server', 'server', 'npm run dev'), action('api', 'API dev server', 'server', 'dotnet watch'),
@@ -117,10 +117,18 @@
   const isObs = (type) => type === 'obs' || type.startsWith('obs-');
   // like AgentConfig.Widgets(enabledPagesOnly: true): what may control the computer comes from enabled pages only
   const shownWidgets = (c) => widgets({ ...c, pages: (c.pages || []).filter((p) => p.enabled !== false) });
-  // like PhotoFrame.Shown: a photos widget on an enabled page, or a page with a photo background turned on
-  const photosOn = (c) => shownWidgets(c).some((w) => w.type === 'photos') || (c.pages || []).some((p) => p.enabled !== false && p.photoBg?.enabled);
+  // like PhotoFrame.Shown: a photos widget on an enabled page, or a page with a photo background from the Photo frame's
+  // pictures turned on (a page's own picture needs no photos)
+  const photosOn = (c) => shownWidgets(c).some((w) => w.type === 'photos') || (c.pages || []).some((p) => p.enabled !== false && p.photoBg?.enabled && p.photoBg.source !== 'image');
+  // like AgentConfig's normalizer: dim 0-90 (45 when unset), blur 0-20 (0), an unknown source reads as "photos", and
+  // off is dropped unless the source is the page's own picture (kept, so turning it on again brings it back)
+  const clampInt = (v, def, max) => Number.isFinite(+v) && v !== null && v !== '' ? Math.min(max, Math.max(0, Math.trunc(+v))) : def;
+  const photoBgFor = (pb) => pb && (pb.enabled || pb.source === 'image') ? { enabled: !!pb.enabled, dim: clampInt(pb.dim, 45, 90),
+    blur: clampInt(pb.blur, 0, 20), source: pb.source === 'image' ? 'image' : 'photos' } : null;
   // a saved config without a Discord section keeps the simulated connection; an explicit enabled: false turns it off
   const dcOn = (c) => c.discord?.enabled !== false;
+  // like ControlDeck.EqualizerShown: an Equalizer widget on an enabled page with its control option ticked
+  const eqControl = (c) => shownWidgets(c).some((w) => w.type === 'equalizer' && w.options?.control === true);
   const dcControl = (c) => shownWidgets(c).some((w) => w.type === 'discord' && w.options?.control === true); // DiscordMonitor.WidgetControl
   const dcBar = (c) => shownWidgets(c).some((w) => w.type === 'discord-bar' && w.options?.control === true); // DiscordMonitor.BarControl
   const dcChatOpen = (c) => dcControl(c) || shownWidgets(c).some((w) => w.type === 'discord-chat' && w.options?.control === true); // DiscordMonitor.ChatOpenControl
@@ -130,6 +138,8 @@
   const dcVoice = (c, a) => c.discord?.allowControl === true || dcControl(c) || ((a == null || ['mute', 'deafen', 'leave'].includes(a)) && dcBar(c));
   const dcShare = (c) => dcOn(c) && c.discord?.screenShare === true && dcControl(c); // DiscordMonitor.ShareWanted
   const dcShareState = (c) => dcOn(c) && c.discord?.screenShare === true && (dcControl(c) || dcBar(c)); // DiscordMonitor.ShareStateWanted
+  // made-up soundboard sounds: id, name, emoji, server (null: one of Discord's own)
+  const DEMO_SOUNDS = [['1', 'quack', '🦆', null], ['2', 'airhorn', '📯', null], ['3', 'cricket', '🦗', null], ['11', 'gg', '🎉', 'g1'], ['12', 'bruh', null, 'g1']];
   const dcChat = (c) => dcOn(c) && c.discord?.chat === true && shownWidgets(c).some((w) => w.type === 'discord' || w.type === 'discord-chat'); // DiscordMonitor.ChatWanted
   const dcChatTab = (c) => dcChat(c) && shownWidgets(c).some((w) => w.type === 'discord'); // DiscordMonitor.ChatTabWanted
   const feedsCanOpen = (c) => shownWidgets(c).some((w) => w.type === 'feeds' && w.options?.open === true);
@@ -164,7 +174,10 @@
       wallpaperRev: c.wallpaperRev ?? null,
       pages: (c.pages || []).map((p) => ({ id: p.id, title: p.title, icon: p.icon, enabled: p.enabled !== false, idleSec: p.idleSec ?? null, appearance: p.appearance ?? null,
         // like AgentConfig.ToPublic: the page's photo background options, without the folder (that stays with the agent)
-        photoBg: p.photoBg && p.photoBg.enabled ? { enabled: true, dim: p.photoBg.dim ?? 45 } : null,
+        photoBg: photoBgFor(p.photoBg),
+        // pictureRev: the agent sets it while the page has its own uploaded picture and uses it; the demo serves no
+        // picture, so a config that sets it also needs /agent/api/wallpaper?page= mocked (see page-picture.spec.js)
+        pictureRev: photoBgFor(p.photoBg)?.enabled && p.photoBg.source === 'image' ? p.pictureRev ?? null : null,
         // like AgentConfig.ToPublic: a page's own upright layout, and each widget's place on it
         upright: p.upright === true ? true : undefined,
         widgets: (p.widgets || []).map((w) => ({ id: w.id, type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, appearance: w.appearance ?? null,
@@ -231,6 +244,8 @@
     // WorkBuddy's card for a read-only tool: Always allow (remembered for the workspace + tool on the agent) only while
     // Settings › General › WorkBuddy › Allow always is on, see wbAlways below
     { tool: 'Read a file', detail: 'src/config/quota.json', description: '', project: 'phonebox-dev', cwd: '/Users/me/work/phonebox-dev', source: 'WorkBuddy', always: true },
+    // a WorkBuddy Elicitation form, answered on the phone (a question card with choices)
+    { tool: 'WorkBuddy has a question', detail: 'Which environment should this deploy to?', source: 'WorkBuddy', project: 'WorkBuddy', cwd: '', kind: 'question', options: [{ value: 'Staging', label: 'Staging' }, { value: 'Production', label: 'Production' }] },
   ];
   // like ClaudeHook.DecideAsync: a WorkBuddy card offers Always allow only with the switch on, and never for a question
   // or a high-risk request; every other source keeps what the sample says (OpenCode's own cards)
@@ -287,7 +302,7 @@
   function state(since) {
     const [title, artist, album, dur] = TRACKS[player.track];
     return {
-      update: null, ts: now(), host: 'DESK-PC', os: window.__demoOs || 'windows', cfgVersion: cfgVersion(), pushVersion, evSeq: seq, rules: ['music'], rulesPaused: rulesPaused > now() ? rulesPaused : null,
+      update: window.__demoUpdate || null, ts: now(), host: 'DESK-PC', os: window.__demoOs || 'windows', cfgVersion: cfgVersion(), pushVersion, evSeq: seq, rules: ['music'], rulesPaused: rulesPaused > now() ? rulesPaused : null,
       events: since == null ? [] : events.filter((e) => e.seq > since),
       pc: {
         cpu: Math.max(1, wave(37, 8, 46, 0, 6)), cpuName: 'AMD Ryzen 9 7950X 16-Core Processor', cpuTemp: wave(60, 52, 68), cpuPower: wave(41, 38, 96, 2, 4),
@@ -442,6 +457,8 @@
         { label: 'Weekly', percent: 27, resetsAt: n + 5.5 * 86400e3, windowSec: 604800 }] },
       { id: 'grok', name: 'Grok', plan: 'SuperGrok', updatedAt: n - 90e3, extra: 'Grok Build 28% · Grok Chat 13%', error: null, codex: null, source: 'local', limits: [
         { label: 'Weekly', percent: 41, resetsAt: n + 4.2 * 86400e3, windowSec: 604800 }] },
+      { id: 'vibe', name: 'Mistral Vibe', plan: 'Pro', updatedAt: n - 60e3, extra: null, error: null, codex: null, source: 'local', limits: [
+        { label: 'Monthly budget', percent: 65.5, resetsAt: n + 25 * 86400e3, windowSec: 2592000 }] },
       // off by default, so it shows only where a widget or the shared list picks Ollama
       { id: 'ollama', name: 'Ollama', plan: '$14.50 left', updatedAt: n - 150e3, extra: 'Purchased $25.00', error: null, codex: null, source: 'local', limits: [
         { label: 'Monthly', percent: 27.5, resetsAt: n + 18 * 86400e3, windowSec: 2592000 }] },
@@ -562,6 +579,11 @@
   const actionState = {}; // what a configured control last did: "Running", "Finished", "Stopped"…
   // the agent's audio backend: Windows Core Audio, or pactl on Linux (__demoPulse); otherwise the system output only
   const basicDeckAudio = () => (window.__demoOs || 'windows') !== 'windows' && !window.__demoPulse;
+  // AudioEqualizer: a ten-band equalizer on the computer's PipeWire; elsewhere the agent only says it is unavailable
+  const eq = { enabled: !!window.__demoEqOn, freqs: [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000], gains: new Array(10).fill(0) };
+  const equalizerState = () => (window.__demoOs || 'windows') === 'linux'
+    ? { available: true, enabled: eq.enabled, error: null, freqs: eq.freqs, gains: eq.gains, limit: 12 }
+    : { available: false, enabled: false, error: 'The equalizer is available on Linux only', freqs: eq.freqs, gains: eq.gains, limit: 12 };
   async function deckState() {
     const c = await config(), controls = c.controls || {};
     // the output device follows the computer's volume, and the first player is the one in /api/state
@@ -580,7 +602,8 @@
         available: !/^(app|project|shortcut|focus)$/.test(a.kind) || c.shortcuts.some((x) => x.id === a.target) })),
       shortcuts: (c.shortcuts || []).map((x) => ({ id: x.id, name: x.label, kind: { 'builtin:keys': 'keys', 'builtin:text': 'text', 'builtin:macro': 'macro' }[x.cmd] || (String(x.cmd).startsWith('builtin:') ? 'shortcut' : 'app'), state: null, available: true })),
       profiles: (controls.profiles || []).map((x) => ({ id: x.id, name: x.label, kind: 'profile', state: null, available: true })),
-      micsToUnmute: portable ? 0 : deck.audio.devices.filter((d) => d.direction === 'input' && deckReopen.has(d.id)).length };
+      micsToUnmute: portable ? 0 : deck.audio.devices.filter((d) => d.direction === 'input' && deckReopen.has(d.id)).length,
+      equalizer: equalizerState() };
   }
   const deckLeases = new Map();
   // ControlDeck._micsToReopen (#645): the microphones panic or "Mics off" closed while they were open; a held
@@ -700,6 +723,17 @@
       }
       else if (a.kind === 'sound') { if (op === 'stop') delete actionState[id]; else actionState[id] = 'Playing'; }
     } else if (kind === 'sound-stop') { for (const a of c.controls?.actions || []) if ((!id || a.id === id) && actionState[a.id] === 'Playing') delete actionState[a.id]; }
+    else if (kind === 'equalizer') {
+      // value is the band's gain in tenths of a dB, like ControlDeck.Act
+      if (!equalizerState().available) return { ok: false, error: equalizerState().error };
+      // turning it off is always allowed; the rest needs the widget with its option, like the agent
+      if (op !== 'off' && !eqControl(c)) return { ok: false, error: "Allow the phone to control the equalizer in the Equalizer widget's settings first" };
+      // AudioEqualizer.Clamp: half-dB steps, a midpoint going to the even step like Math.Round
+      const halfEven = (x) => { const r = Math.round(x); return Math.abs(x % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r; };
+      if (op === 'on') eq.enabled = true; else if (op === 'off') eq.enabled = false; else if (op === 'reset') eq.gains.fill(0);
+      else if (op === 'band' && +id >= 0 && +id < eq.gains.length && value != null && Math.abs(value) <= 120) eq.gains[+id] = halfEven(value / 5) * 0.5;
+      else return { ok: false, error: 'Unknown equalizer action' };
+    }
     else if (kind === 'power-arm' || kind === 'power') return { ok: false, error: 'Power controls are disabled in desktop settings' };
     else if (!['desktop', 'lock', 'monitor-off'].includes(kind)) return { ok: false, error: 'Unknown control' };
     return { ok: true };
@@ -739,13 +773,24 @@
       return json({ ok: true });
     }
     if (path === '/api/controls/spotify/state') return json(deckSpotify());
+    // Spotify library (#1283)
+    if (path === '/api/controls/spotify/library') {
+      const playlists = [['Desk focus', 'You'], ['Late night', 'You']].map(([name, artist], i) => ({ id: 'spotify:playlist:' + String(i).padStart(22, '0'), name, artist, image: null }));
+      if (q.get('view') === 'playlists') return json({ connected: true, items: playlists, more: false });
+      if (q.get('view') === 'liked' || playlists.some((p) => p.id === q.get('id'))) return json({ connected: true, items: TRACKS.map((_, i) => spotifyTrack(i)), more: false });
+      return json({ connected: false, error: 'That item is no longer available; refresh the list' });
+    }
     if (path.startsWith('/api/controls/spotify/action/') && method === 'POST') {
       const action = path.split('/').pop();
       if (action === 'play-queued') {
         const i = TRACKS.findIndex((_, n) => spotifyId(n) === q.get('id'));
         if (i < 0 || i === player.track) return json({ ok: false, error: 'That queue item is no longer available' });
         Object.assign(player, { track: i, posMs: 0, at: now(), playing: true });
-      } else if (action !== 'favorite' && action !== 'playlist') return json({ ok: false, error: 'Unknown Spotify control' });
+      } else if (action === 'play-track') {
+        const i = TRACKS.findIndex((_, n) => spotifyId(n) === q.get('id'));
+        if (i < 0) return json({ ok: false, error: 'That item is no longer available; refresh the list' });
+        Object.assign(player, { track: i, posMs: 0, at: now(), playing: true });
+      } else if (!['favorite', 'playlist', 'play-playlist'].includes(action)) return json({ ok: false, error: 'Unknown Spotify control' });
       return json({ ok: true });
     }
     if (path === '/api/controls/spotify/connect') return json({ error: 'Spotify sign-in needs the installed computer agent' }, 400);
@@ -823,8 +868,9 @@
       store.set('pb-demo-version', cfgVersion() + 1);
       return json({ version: cfgVersion() });
     }
-    if (path === '/api/volume' && method === 'POST') {
-      // the agent answers with the new volume state (AudioSnapshot)
+    if ((path === '/api/volume' || path === '/api/media/volume') && method === 'POST') {
+      // the agent answers with the new volume state (AudioSnapshot); the demo player has no mixer session of its own,
+      // so Now Playing's volume row falls back to the computer's volume, as on a PC whose player has none
       const op = q.get('op'), level = q.has('level') ? +q.get('level') : null;
       if (op === 'mute') audio.muted = !audio.muted;
       else if (op === 'up' || op === 'down') audio.volume = Math.max(0, Math.min(100, audio.volume + (op === 'up' ? 5 : -5)));
@@ -1015,6 +1061,22 @@
         name: String(p.name || '').trim() || 'Printer', state: k.enabled === true ? 'connected' : 'off', errorKind: null,
         updated: k.enabled === true ? now() - 2000 - i * 2000 : null, job: k.enabled === true ? jobs[i] || idle : null })) });
     }
+    // Website status: the agent's last check of each site (made up; never an address). The third one is down
+    if (path === '/api/websites/test' && method === 'POST') return json({ ok: true, code: 200, ms: 84, errorKind: null, fingerprint: null });
+    if (path === '/api/websites') {
+      const c = (await config()).websites || { enabled: true, sites: [{ name: 'Home Assistant' }, { name: 'Jellyfin' }, { name: 'Blog' }] };
+      const made = [{ state: 'up', code: 200, ms: 84, errorKind: null }, { state: 'up', code: 200, ms: 142, errorKind: null },
+        { state: 'down', code: 502, ms: 61, errorKind: 'status' }];
+      const used = new Set(); // the agent gives colliding fallback ids a number; the demo must pick the same ones
+      return json({ enabled: c.enabled === true, sites: (c.sites || []).slice(0, 8).map((s, i) => {
+        const name = String(s.name || '').trim() || 'Site';
+        const stem = s.id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'site';
+        let id = stem;
+        for (let n = 2; used.has(id); n++) id = `${stem}-${n}`;
+        used.add(id);
+        return c.enabled === true ? { id, name, ...made[i % 3], checked: now() - 20000 } : { id, name, state: 'off', code: null, ms: null, errorKind: null, checked: null };
+      }) });
+    }
     // Settings › OctoPrint printers › Test: OctoPrint's answer as a server with a connected printer would give it
     if (path === '/api/octoprint/test' && method === 'POST') return json({ ok: true, errorKind: null, version: '1.10.3', state: 'Operational' });
     // OctoPrint printers: the agent's last read of each printer, in the Klipper widget's shape (made up; never an address
@@ -1138,6 +1200,26 @@
         servers: [{ id: 'g1', name: 'Friends', icon: null, unread: !dc.chatSeen }],
         channels: picker && q.get('guild') === 'g1' ? [{ id: 't1', name: 'general', unread: !dc.chatSeen }, { id: 't2', name: 'memes', unread: false }] : null });
     }
+    // the soundboard (DiscordMonitor.SoundsAsync): Discord's own sounds and two of Friends', only while you are in a call
+    if (path === '/api/discord/sounds') {
+      const c = await config();
+      if (!dcOn(c) || !shownWidgets(c).some((w) => w.type === 'discord')) return json({ ready: false, code: 'off' });
+      const control = c.discord?.allowControl === true || dcControl(c); // ControlAllowed(cfg, "sound"): the bar's Control doesn't count
+      if (!dc.in) return json({ ready: false, code: 'noCall', control });
+      return json({ ready: true, control, sounds: DEMO_SOUNDS.map(([id, name, emoji, guildId]) => ({ id, name, emoji, guildId })) });
+    }
+    if (path === '/api/discord/sound' && method === 'POST') {
+      const c = await config();
+      const no = (code, error) => json({ error, code }, 400);
+      if (!(c.discord?.allowControl === true || dcControl(c))) return no('off', "controlling Discord is turned off in the widget's settings and in Settings › General › Discord");
+      if (!dc.in) return no('noCall', 'join a voice channel to play sounds');
+      const snd = DEMO_SOUNDS.find(([id, , , guildId]) => id === q.get('id') && (guildId || '') === (q.get('guild') || ''));
+      if (!snd) return no('unknown', 'not a sound Discord listed');
+      // Discord's own cooldown, passed on in its words
+      if (dc.soundAt && now() - dc.soundAt < 1500) return no('refused', 'You are on cooldown');
+      dc.soundAt = now(); dc.played = snd[1];
+      return json({ ok: true });
+    }
     if (path === '/api/discord/chat/choose' && method === 'POST') { const ch = q.get('channel'); dc.chatIn = ch === 'voice' ? null : ch; return json({ ok: true }); }
     if (path === '/api/discord/chat/open' && method === 'POST') {
       const c = await config();
@@ -1227,7 +1309,14 @@
     if (path === '/api/dictate' && method === 'POST') {
       if (panelWidget(await config(), q.get('widget'), 'dictate')?.options?.control !== true)
         return json({ error: 'typing is off: turn on "Type the text on the computer" in the dictation widget\'s settings' }, 403);
-      const text = String(q.get('text') || '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim();
+      // a key of the widget's key row, like Dictation.Combo: only these names, each modifier once
+      if (q.has('key')) {
+        const mods = (q.get('mods') || '').split(',').map((m) => m.trim()).filter(Boolean);
+        const known = ['enter', 'backspace', 'esc', 'tab', 'up', 'down', 'left', 'right'].includes(q.get('key'))
+          && mods.every((m) => ['ctrl', 'alt', 'shift'].includes(m)) && new Set(mods).size === mods.length;
+        return known ? json({ ok: true }) : json({ error: 'not a key the dictation widget can press' }, 400);
+      }
+      const text =String(q.get('text') || '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim();
       return text ? json({ ok: true }) : json({ error: 'nothing to type' }, 400);
     }
     // App console: the demo PC always has Photoshop in front; like AppConsole, only enabled pages count

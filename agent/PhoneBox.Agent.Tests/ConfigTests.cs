@@ -367,6 +367,37 @@ public class ConfigTests
         finally { File.Delete(path); }
     }
 
+    [Theory]
+    [InlineData("0", false)]
+    [InlineData("1", false)]
+    [InlineData("\"yes\"", false)]
+    [InlineData("null", false)]
+    [InlineData("[true]", false)]
+    [InlineData("{\"on\":true}", false)]
+    [InlineData("true", true)]
+    public void VibePhoneApprovalsIsOnOnlyForTrue(string value, bool expected)
+    {
+        var config = Load($$$"""{"vibe":{"phoneApprovals":{{{value}}},"timeoutSec":90}}""");
+        Assert.Equal(expected, config.Vibe.PhoneApprovals);
+        Assert.Equal(90, config.Vibe.TimeoutSec); // the rest of the section still loads
+    }
+
+    [Theory]
+    [InlineData("null", 90)]
+    [InlineData("\"soon\"", 90)]
+    [InlineData("{}", 90)]
+    [InlineData("[90]", 90)]
+    [InlineData("90", 90)]
+    [InlineData("120.4", 120)]
+    [InlineData("5", 10)]     // Normalize still clamps to 10–3600
+    [InlineData("9999", 3600)]
+    public void VibeTimeoutSecReadsAs90ForNonNumbers(string value, int expected)
+    {
+        var config = Load($$$"""{"vibe":{"phoneApprovals":true,"timeoutSec":{{{value}}}}}""");
+        Assert.True(config.Vibe.PhoneApprovals);
+        Assert.Equal(expected, config.Vibe.TimeoutSec);
+    }
+
     [Fact]
     public void DisplayApprovalSoundIsOffUntilTurnedOn()
     {
@@ -913,6 +944,9 @@ public class LanTests
     [InlineData("/api/settings/shortcut-icon", false)]
     [InlineData("/api/claude/hook", false)]
     [InlineData("/api/codex/hook", false)]
+    [InlineData("/api/hooks/copilot/permission", true)]
+    [InlineData("/api/hooks/copilot/permission/0a1b", true)]
+    [InlineData("/api/hooks/copilot/permission/history", false)]
     [InlineData("/api/obs-test", false)]
     [InlineData("/api/ha/test", false)]
     [InlineData("/api/phones", false)]
@@ -926,6 +960,13 @@ public class LanTests
     [InlineData("/api/notify", true)]
     [InlineData("/api/goto/2", true)]
     [InlineData("/api/refresh", true)]
+    [InlineData("/api/hooks/copilot/permission", true)]
+    [InlineData("/api/hooks/copilot/permission/0a1b", true)]
+    [InlineData("/api/hooks/copilot/permission/history", false)]
+    [InlineData("/api/hooks/copilot/permission/History", false)]
+    [InlineData("/api/hooks/copilot/permission/a/b", false)]
+    [InlineData("/api/hooks/claude/permission", false)]
+    [InlineData("/api/approvals/abc", false)]
     [InlineData("/api/state", false)]
     [InlineData("/api/run/x", false)]
     public void TheWebhookKeyOpensOnlyWebhooks(string path, bool webhook) => Assert.Equal(webhook, Lan.IsWebhook(new PathString(path)));

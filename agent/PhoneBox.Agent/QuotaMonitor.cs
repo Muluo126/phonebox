@@ -258,12 +258,13 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
 
     /// <summary>Seeds quota state in unit tests without running background loops.</summary>
     internal void SetStateForTest(QuotaProvider? claude = null, IReadOnlyList<QuotaProvider>? external = null, QuotaProvider? grok = null,
-        QuotaProvider? ollama = null)
+        QuotaProvider? ollama = null, QuotaProvider? vibe = null)
     {
         _claude = claude;
         if (external is not null) _external = external;
         if (grok is not null) _grok = grok;
         if (ollama is not null) _ollama = ollama;
+        if (vibe is not null) _vibe = vibe;
     }
 
     public IReadOnlyList<QuotaProvider> Snapshot() => Snapshot(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -283,7 +284,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     internal IReadOnlyList<QuotaProvider> Snapshot(long now)
     {
         var external = _external;
-        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama" }
+        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe" }
             .Select(id => id switch
             {
                 "codex" => CodexSnapshot(now, external.FirstOrDefault(p => p.Id == id)),
@@ -291,11 +292,12 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 "grok" => GrokSelect(_grok, external.FirstOrDefault(p => p.Id == id), now),
                 // the same rule as Grok: a purchased-only reading (a balance, no limits) is a good reading
                 "ollama" => GrokSelect(_ollama, external.FirstOrDefault(p => p.Id == id), now),
+                "vibe" => GrokSelect(_vibe, external.FirstOrDefault(p => p.Id == id), now),
                 _ => CodexBar.Select(_antigravity, external.FirstOrDefault(p => p.Id == id), now),
             })
             .OfType<QuotaProvider>();
         var extra = external
-            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama"))
+            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe"))
             .Select(p => CodexBar.Select(null, p, now))
             .OfType<QuotaProvider>();
         return core.Concat(_extraClaudeView).Concat(extra).Select(p => Rolled(p, now)).ToList();
@@ -542,6 +544,9 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
             try { await OllamaTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("ollama quota: {Msg}", ex.Message); }
+            try { await VibeTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning("vibe quota: {Msg}", ex.Message); }
             // Zero when the CodexBar deadline has already passed (do not sleep another 30 s); otherwise min(30 s, remaining).
             var untilCodex = Math.Max(0L, _nextCodexBar - Environment.TickCount64);
             var wait = TimeSpan.FromMilliseconds(Math.Min(30_000L, untilCodex));
@@ -948,7 +953,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         _claude is { Limits.Count: > 0 } prev ? prev with { Plan = plan, Error = error }
             : new QuotaProvider("claude", "Claude", plan, [], null, null, error);
 
-    private static List<QuotaLimit> ParseClaudeLimits(JsonElement root)
+    internal static List<QuotaLimit> ParseClaudeLimits(JsonElement root)
     {
         var list = new List<QuotaLimit>();
         if (root.TryGetProperty("limits", out var limits) && limits.ValueKind == JsonValueKind.Array)
@@ -976,14 +981,58 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 if (root.TryGetProperty(key, out var o) && o.ValueKind == JsonValueKind.Object)
                     list.Add(new QuotaLimit(label, Num(o, "utilization") ?? 0, Iso(Str(o, "resets_at")), window, "normal"));
         }
+        if (root.TryGetProperty("spend", out var spend) && spend.ValueKind == JsonValueKind.Object
+            && (!spend.TryGetProperty("enabled", out var spendEn) || spendEn.ValueKind != JsonValueKind.False))
+        {
+            var used = MoneyValue(spend, "used");
+            var limit = MoneyValue(spend, "limit");
+            var pct = Num(spend, "percent")
+                ?? (used is { Amount: var u } && limit is { Amount: var lim } && lim > 0 ? u / lim * 100 : (double?)null);
+            if (pct is { } p)
+            {
+                var clamped = Math.Clamp(p, 0, 100);
+                var sev = Str(spend, "severity") ?? (clamped >= 80 ? "warning" : "normal");
+                var desc = used is { } uv && limit is { } lv ? $"{FormatMoney(uv)} / {FormatMoney(lv)}" : null;
+                list.Add(new QuotaLimit("Monthly spend", clamped, null, null, sev, desc));
+            }
+        }
         return list;
     }
 
-    private static string? ClaudeExtra(JsonElement root)
+    private static (double Amount, string Currency)? MoneyValue(JsonElement parent, string key)
     {
-        if (root.TryGetProperty("extra_usage", out var x) && x.ValueKind == JsonValueKind.Object
-            && x.TryGetProperty("is_enabled", out var en) && en.ValueKind == JsonValueKind.True)
-            return $"Extra usage on · {Num(x, "utilization") ?? 0:0}%";
+        if (!parent.TryGetProperty(key, out var o) || o.ValueKind != JsonValueKind.Object) return null;
+        if (Long(o, "amount_minor") is not { } minor) return null;
+        var exp = (int)Math.Clamp(Long(o, "exponent") ?? 2, 0, 6);
+        var currency = Str(o, "currency") ?? "USD";
+        return (minor / Math.Pow(10, exp), currency);
+    }
+
+    private static string FormatMoney((double Amount, string Currency) money)
+    {
+        var sym = money.Currency.ToUpperInvariant() switch
+        {
+            "USD" => "$",
+            "EUR" => "€",
+            "GBP" => "£",
+            _ => money.Currency.ToUpperInvariant() + " ",
+        };
+        return string.Format(CultureInfo.InvariantCulture, "{0}{1:0.00}", sym, money.Amount);
+    }
+
+    internal static string? ClaudeExtra(JsonElement root)
+    {
+        if (root.TryGetProperty("extra_usage", out var x) && x.ValueKind == JsonValueKind.Object)
+        {
+            var reached = x.TryGetProperty("spend_limit_reached", out var r) && r.ValueKind == JsonValueKind.True;
+            var enabled = x.TryGetProperty("is_enabled", out var en) && en.ValueKind == JsonValueKind.True;
+            if (reached && enabled)
+                return $"Limit reached · Extra usage on · {Num(x, "utilization") ?? 0:0}%";
+            if (reached)
+                return "Limit reached";
+            if (enabled)
+                return $"Extra usage on · {Num(x, "utilization") ?? 0:0}%";
+        }
         return null;
     }
 

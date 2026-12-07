@@ -2,6 +2,62 @@
 
 ## Unreleased
 
+### Upstream 0.10.14 changes
+
+- **Custom notification sounds (#1339, #1355)**: upload MP3, WAV or OGG files in Settings and pick them as notification or chime sounds on the phone panel.
+- **Claude Enterprise spend-limit quotas (#1368)**: show the monthly spend vs. limit and percentage on the Claude quota card when window limits are empty, and show a clear limit-reached state when `spend_limit_reached` is set.
+- **CPU hardware details and GPU memory selection (#1348)**: fix CPU hardware detail reporting and GPU memory selection when multiple GPUs are present.
+- **Android WebView directional focus (#1356)**: disable the system default focus highlight on the panel WebView so directional navigation does not wash out the UI.
+- **Turkish translations (#1362)**: refine Turkish UI and tray strings across the agent and panel.
+
+- **WebView recovery (#1335)**: the panel no longer dies with its WebView renderer. When Android loses that process
+  (a crash, or the low-memory killer), the app replaces the view and loads the panel again instead of being killed with
+  it; the page restores its own night screen, and immersive mode and the standby screen hold are re-applied.
+- Power controls widget: optional **Hibernate** button (hidden by default; Windows only), completing #1308.
+- Mistral Vibe quotas (#1354): add Vibe as a quota provider to the AI quotas, CodexBar, Quota ring and Clock status line widgets, shown with its monthly budget percentage, plan name, reset time and pay-as-you-go flag. PhoneBox reads the Vibe CLI sign-in key (from `MISTRAL_API_KEY` env, `$VIBE_HOME/.env` or the OS keyring entry `ai.mistral.vibe`/`MISTRAL_API_KEY`) and asks `api.mistral.ai` for the plan and budget, only while an enabled page shows Vibe quotas. The key is never refreshed, logged or sent to the phone.
+- **GitHub Copilot CLI Remote Approval**: with Copilot CLI's `permissionRequest` hook running
+  `copilot-cli-bridge.py approve`, a permission request shows on the phone as the usual Allow / Deny card, and the
+  answer goes back to Copilot CLI. A decline, a timeout (120 seconds by default), an unreachable agent or an answer the
+  script cannot read all deny; arguments are redacted before they leave the script. The script reaches the agent over
+  the loopback or, from WSL2 with NAT, over the Wi-Fi port with the webhook key, which can register and read a request
+  but never decide it. See [docs/COPILOT-CLI.md](docs/COPILOT-CLI.md).
+- **WorkBuddy sessions**: a chat is found even when WorkBuddy writes no status file for it. WorkBuddy 5.12 runs its
+  daemon inside the desktop app instead of starting the CLI that maintains `~/.workbuddy/sessions`, so that folder can
+  be days old while chats are being answered, and the phone showed no WorkBuddy row at all — with the task progress
+  and the change summary having nothing to attach to. The agent now also reads the chat transcripts under
+  `~/.workbuddy/projects`, which keep moving, and shows a chat whose transcript was written in the last three hours.
+  A status row that is listed still wins, so a chat is never listed twice. A window at a transcript's
+  end (starting at 64 KiB, growing only while no complete record is in it, up to an 8 MiB tail cap) is
+  decoded into a temporary buffer — the tail's last record can hold message text or tool output, and only
+  the workspace's `cwd` and the file's own name are kept from it; the conversation is never shown, stored
+  or sent — and such a row stays *busy* while the transcript moves, because silence is never taken for a
+  finished turn. Turn off **Show WorkBuddy sessions** to stop it; `PRIVACY.md` names the folder.
+- Website status (#979): sites set in Settings › General › Website status (name and address, optionally an expected
+  status, a word the page must contain and, for a self-signed site, a pinned certificate) are checked by the agent with a
+  plain GET, only while a Website status widget or an enabled **a website is down** rule uses them, every 60 s by default
+  (at least 30 s). No cookies, at most 3 redirects, the certificate always checked. The phone gets the names and results,
+  never the addresses. The widget can hide itself while every site it shows is up. See docs/WEBSITES.md.
+- Phone app updates over Wi-Fi: on a phone that isn't on USB (one whose port only charges, say), the update notice
+  reads "tap to update". A tap gets the new app from the computer over the paired link and hands it to Android's
+  installer, which asks to confirm. The agent serves only the latest release's APK, verified against its SHA256SUMS,
+  only to an older app, and fetches it ahead while an app update is pending. The first time, Android 8 and later ask
+  to allow installs from PhoneBox; a pinned panel says to unpin it first. On USB nothing changes (#1274, #1277, by
+  [robsonbaioco](https://github.com/robsonbaioco)).
+- Page photo background (#1328): a page can have a picture of its own. In Settings › Pages, the photo background's new
+  **Picture** choice is either the Photo frame's pictures, as before, or **A picture for this page**: one JPEG, PNG or
+  WEBP (up to 4 MB) uploaded like the wallpaper. A page without one keeps the
+  wallpaper, and removing a page deletes its picture. The photo background also gets a **Blur** (0–20 px), like the
+  wallpaper's. Nothing new goes online: the pictures stay on the computer and go only to your phone.
+- Power controls widget: choose which of the sleep, restart and shutdown buttons it shows (part of #1308, request by
+  [muditdua](https://github.com/muditdua)).
+- Mistral Vibe approvals on the phone: the agent polls Vibe's local app server and shows open approval callbacks on the phone through the existing approvals card, answered via the same local API (approach B, off by default) (#1314, by [seguinGregory]).
+- Discord: a **Soundboard** tab in the Discord widget's Side by side layout. While you are in a voice channel it lists
+  the sounds Discord lets you play there (Discord's own first, then each server's) as keys with their emoji, and a tap
+  plays one in the call. It needs no new approval in Discord (it uses the voice permission PhoneBox already has), the
+  list is read only while the tab is on screen, and playing needs the widget's Control like mute and deafen; only a
+  sound from the list the agent read plays. Discord's cooldown and Nitro limits stay, with Discord's own message
+  (#922).
+
 ## 0.10.15 — 2026-12-07
 
 - Daily forecasts follow the selected source: Open-Meteo shows a seven-day forecast, Caiyun a three-day forecast.
@@ -2386,7 +2442,6 @@ recorded proof.
 - Preserve the original look for existing layouts, keep explicit zero/false values, bound imported settings and
   retain device safe areas. Page sharing and duplication preserve appearance.
 
-
 ## 0.8.0 — 2026-11-10
 
 - Add 58 Control Deck widget types and six templates, bringing the catalog to 113 widgets and 30 templates.
@@ -2402,7 +2457,6 @@ recorded proof.
   accounts and hardware require setup; Windows native features do not imply Linux/macOS parity.
 - Add desktop binding/profile setup, dependency feedback and ID-only phone control requests. Prevent an ambiguous
   submitted control POST from being automatically retried over Wi-Fi.
-
 
 ## 0.7.3 — 2026-11-10
 
