@@ -20,7 +20,8 @@ permissions:
 jobs:
   simulator:
     name: iOS Simulator build
-    runs-on: macos-15
+    # Simulator builds do not require Apple Silicon; avoid the constrained ARM64 hosted queue.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

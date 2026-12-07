@@ -79,6 +79,11 @@ This release process does not submit packages to external registries automatical
 
 ## Fork Android artifacts and updates
 
+Routine macOS Agent and iOS Simulator CI use `macos-15-intel` because hosted ARM64 jobs repeatedly failed to
+acquire runners. The Agent CI publishes and smoke-tests `osx-x64` natively. Release still uses native ARM64 and
+Intel runners for their matching artifacts; an ARM64 runner capacity failure must be retried when capacity returns,
+not treated as a successful ARM64 test.
+
 Both debug engines are built and uploaded separately as `phonebox-apk-system` and `phonebox-apk-embedded`.
 Release APKs use the same configured signing key and have distinct filenames:
 
