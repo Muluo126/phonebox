@@ -11,10 +11,15 @@ name: release
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: Release version (must match the source version)
+        type: string
+        required: true
+        default: '0.10.15'
       draft:
         description: Create the release as a draft
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -25,10 +30,11 @@ concurrency:
 
 jobs:
   checks:
+    needs: version
     uses: ./.github/workflows/build.yml
 
   version:
-    needs: checks
+    name: Validate release version and signing configuration
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -36,16 +42,38 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: v
         name: Read and check the version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           v=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' agent/PhoneBox.Agent/PhoneBox.Agent.csproj | head -n1)
+          if [ "$REQUESTED_VERSION" != "$v" ]; then echo "::error::requested version must match the source version ($v)"; exit 1; fi
           grep -q "versionName = \"$v\"" android/app/build.gradle.kts || { echo "::error::android versionName does not match $v"; exit 1; }
-          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then echo "::error::v$v is already released; bump the version first"; exit 1; fi
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null
+          tag_status=$?
+          set -e
+          if [ "$tag_status" -eq 0 ]; then echo "::error::v$v is already released; bump the version first"; exit 1; fi
+          if [ "$tag_status" -ne 2 ]; then echo "::error::could not check existing release tags"; exit "$tag_status"; fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
       - name: Check release metadata
         run: python3 tools/check-release.py
+      - name: Check required signing secrets
+        env:
+          PHONEBOX_KEYSTORE_BASE64: ${{ secrets.PHONEBOX_KEYSTORE_BASE64 }}
+          PHONEBOX_STORE_PASSWORD: ${{ secrets.PHONEBOX_STORE_PASSWORD }}
+          PHONEBOX_KEY_ALIAS: ${{ secrets.PHONEBOX_KEY_ALIAS }}
+          PHONEBOX_KEY_PASSWORD: ${{ secrets.PHONEBOX_KEY_PASSWORD }}
+          MACOS_SIGNING_P12_BASE64: ${{ secrets.MACOS_SIGNING_P12_BASE64 }}
+          MACOS_SIGNING_P12_PASSWORD: ${{ secrets.MACOS_SIGNING_P12_PASSWORD }}
+        run: |
+          missing=0
+          for name in PHONEBOX_KEYSTORE_BASE64 PHONEBOX_STORE_PASSWORD PHONEBOX_KEY_ALIAS PHONEBOX_KEY_PASSWORD MACOS_SIGNING_P12_BASE64 MACOS_SIGNING_P12_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::add the repository secret $name"; missing=1; fi
+          done
+          exit "$missing"
 
   apk:
-    needs: version
+    needs: [version, checks]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,7 +109,7 @@ jobs:
           path: dist/
 
   agent:
-    needs: version
+    needs: [version, checks]
     strategy:
       matrix:
         include:

@@ -463,27 +463,21 @@ body.night #navCard, body.night #navChip { display: none; }
 .fc.vert .fc-v, .fc.vert .fc-r { justify-self: end; }
 .fc.vert > .empty { grid-column: 1 / -1; }
 .fc.vert .fc-ic { font-size: 1.2em; }
-.fc-period-tabs { display: flex; flex: none; gap: 4px; font-size: clamp(10px, 4cqh, 12px); }
-.fc-period-tabs[hidden] { display: none; }
-.fc-period-tabs button { flex: 1; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: transparent; font: inherit; cursor: pointer; }
-.fc-period-tabs button[aria-pressed="true"] { color: var(--accent); background: var(--card-hi); border-color: currentColor; }
-.fc.fc-caiyun { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 8px; overflow: auto; touch-action: pan-y; overscroll-behavior: contain; }
-.fc-caiyun > .empty { grid-column: 1 / -1; }
-.fc-caiyun .fc-day { display: flex; align-items: stretch; justify-content: start; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; font-size: clamp(10px, 4cqh, 13px); }
-.fc-day-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.fc-day .fc-t { font-size: 1em; font-weight: 600; color: var(--text); }
-.fc-day .fc-ic { font-size: 1.5em; }
-.fc-temps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding-bottom: 5px; border-bottom: 1px solid var(--line); text-align: center; }
-.fc-temps > div { display: flex; flex-direction: column; gap: 3px; }
-.fc-temps span { color: var(--muted); font-size: .85em; overflow-wrap: anywhere; }
-.fc-temps b { font-size: 1.35em; font-weight: 500; }
-.fc-metric { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 5px; line-height: 1.35; }
-.fc-metric > span { color: var(--muted); font-size: .9em; }
-.fc-metric b { font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.fc-more { padding-top: 3px; border-top: 1px solid var(--line); }
-.fc-more summary { color: var(--muted); cursor: pointer; }
-.fc-more .fc-metric { margin-top: 5px; }
-@container (max-width: 420px) { .fc.fc-caiyun { grid-template-columns: 1fr; } }
+/* Daily forecast: the confirmed four-row layout, with separate humidity and rain symbols. */
+.fc-daily:not(.vert) .fc-i { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); justify-items: center; align-items: center; }
+.fc-day-weather { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
+.fc-day-weather .fc-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fc-day-weather .fc-ic { font-size: 1.45em; flex-shrink: 0; }
+.fc-humidity, .fc-daily .fc-r, .fc-probability { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: .85em; white-space: nowrap; }
+.fc-humidity { color: #60a5fa; }
+.fc-r { color: #facc15; }
+.fc-humidity .ic, .fc-r .ic { width: 14px; height: 14px; flex-shrink: 0; }
+.fc-daily.vert { grid-template-columns: minmax(3em, 1fr) auto auto auto; }
+.fc-daily.vert .fc-day-weather { justify-self: stretch; gap: 5px; }
+.fc-daily.vert .fc-t { flex: 1; min-width: 22px; }
+.fc-daily.vert .fc-humidity { justify-self: end; }
+body[data-theme="white"] .fc-humidity { color: #1d4ed8; }
+body[data-theme="white"] .fc-r { color: #8a6500; }
 
 /* ---------- media ---------- */
 .w-media { padding: clamp(8px, 4cqh, 16px) clamp(10px, 3cqw, 18px); display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
@@ -2603,7 +2597,7 @@ body[data-theme="white"] .st-avatar-fallback { background: var(--card-hi); color
 body[data-theme="white"] :is(.w-batteries, .w-steam, .w-steam-library, .w-ha, .w-apps, .w-docker, .w-agenda, .w-sun) .w-title {
   color: var(--muted);
 }
-body[data-theme="white"] :is(.fc-r, .dcf-call.on) { color: var(--info); }
+body[data-theme="white"] :is(.dcf-call.on) { color: var(--info); }
 body[data-theme="white"] :is(.ap-btn.always, .dk-btn.go, .w-countdown.past .cd-v, .w-checklist.all .w-sub,
   .gh-pr .ci.SUCCESS, .gh-pr .rv.APPROVED, .q-left, .q-pace.calm) { color: var(--ok); }
 body[data-theme="white"] :is(.gh-pr .ci.FAILURE, .gh-pr .ci.ERROR, .gh-pr .rv.CHANGES_REQUESTED,

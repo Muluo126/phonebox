@@ -175,35 +175,10 @@ internal sealed class CaiyunWeather(HttpClient? client = null, Func<DateTimeOffs
             hourly["is_day"]!.AsArray().Add(IsDay(sky, DateTimeOffset.Parse(date, CultureInfo.InvariantCulture)));
         }
         var daily = new JsonObject();
-        foreach (var field in new[] { "time", "temperature_2m_max", "temperature_2m_min", "weather_code", "precipitation_probability_max", "sunrise", "sunset", "daylight_duration" }) daily[field] = new JsonArray();
+        foreach (var field in new[] { "time", "temperature_2m_max", "temperature_2m_min", "weather_code", "precipitation_probability_max", "sunrise", "sunset", "daylight_duration", "relative_humidity_2m_mean" }) daily[field] = new JsonArray();
         var daySky = ByTime(dailySource?["skycon"], "date");
         var dayRain = ByTime(dailySource?["precipitation"], "date");
-        var detailFields = new[] { "temperature", "precipitation", "wind", "skycon", "humidity", "cloudrate", "pressure", "visibility" };
-        var detailSources = (from field in detailFields
-                             from suffix in new[] { "", "_08h_20h", "_20h_32h" }
-                             select field + suffix).ToDictionary(field => field, field => ByTime(dailySource?[field], "date"));
-        JsonObject Stats(JsonObject? source, double scale = 1, bool percent = false) => new(
-            new[] { "min", "max", "avg" }.Select(field => new KeyValuePair<string, JsonNode?>(field,
-                Number(source?[field]) is { } n ? JsonValue.Create(percent ? Math.Clamp(n * scale, 0, 100) : n * scale) : null)));
-        JsonObject Part(string date, string suffix)
-        {
-            JsonObject? Source(string field) => detailSources[field + suffix].GetValueOrDefault(date);
-            var rain = Source("precipitation");
-            var wind = Source("wind");
-            var winds = new JsonObject();
-            foreach (var field in new[] { "min", "max", "avg" })
-                winds[field] = new JsonObject { ["speed"] = Number(wind?[field]?["speed"]), ["direction"] = Number(wind?[field]?["direction"]) };
-            var precipitation = Stats(rain);
-            precipitation["probability"] = Probability(rain?["probability"]);
-            return new JsonObject
-            {
-                ["temperature"] = Stats(Source("temperature")), ["precipitation"] = precipitation, ["wind"] = winds,
-                ["weather_code"] = WeatherCode(Text(Source("skycon")?["value"])),
-                ["humidity"] = Stats(Source("humidity"), 100, true), ["cloudrate"] = Stats(Source("cloudrate"), 100, true),
-                ["pressure"] = Stats(Source("pressure"), 0.01), ["visibility"] = Stats(Source("visibility")),
-            };
-        }
-        daily["caiyun_details"] = new JsonArray();
+        var dayHumidity = ByTime(dailySource?["humidity"], "date");
         foreach (var row in Rows(dailySource?["temperature"]).Take(3))
         {
             if (DateKey(row["date"]) is not { } date || Number(row["max"]) is not { } high || Number(row["min"]) is not { } low) continue;
@@ -212,10 +187,8 @@ internal sealed class CaiyunWeather(HttpClient? client = null, Func<DateTimeOffs
             daily["time"]!.AsArray().Add(date[..10]);
             daily["temperature_2m_max"]!.AsArray().Add(high);
             daily["temperature_2m_min"]!.AsArray().Add(low);
-            daily["caiyun_details"]!.AsArray().Add(new JsonObject
-            {
-                ["all"] = Part(date, ""), ["day"] = Part(date, "_08h_20h"), ["night"] = Part(date, "_20h_32h"),
-            });
+            daily["relative_humidity_2m_mean"]!.AsArray().Add(Number(dayHumidity.GetValueOrDefault(date)?["avg"]) is { } dailyHumidity
+                ? Math.Clamp(dailyHumidity * 100, 0, 100) : (double?)null);
             daily["weather_code"]!.AsArray().Add(WeatherCode(Text(daySky.GetValueOrDefault(date)?["value"])));
             daily["precipitation_probability_max"]!.AsArray().Add(Probability(dayRain.GetValueOrDefault(date)?["probability"]));
             daily["sunrise"]!.AsArray().Add(rise);

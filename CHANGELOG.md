@@ -5,10 +5,10 @@
 ## 0.10.15 — 2026-12-07
 
 - Daily forecasts follow the selected source: Open-Meteo shows a seven-day forecast, Caiyun a three-day forecast.
-- Caiyun daily cards include high, low and mean temperature, rain probability and mean intensity, wind speed and
-  direction, and all-day humidity. Switch between all day, daytime (08–20) and nighttime (20–08 next day).
-- More data shows rain and humidity ranges, minimum/maximum wind, cloud cover, pressure and visibility. Missing
-  measurements remain unavailable; all-day humidity is never presented as a separate daytime/nighttime forecast.
+- Daily forecasts retain four rows per day: date and weather, high/low temperature, blue humidity with a droplet,
+  and yellow precipitation probability with an umbrella. Caiyun uses three columns; no daytime/nighttime controls.
+- The location label follows the city saved from the weather settings and refreshes even when only its name changes.
+- Daily mean humidity is requested from Open-Meteo and adapted from Caiyun. Missing measurements remain unavailable.
 
 ## 0.10.14 — 2026-12-07
 

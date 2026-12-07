@@ -835,21 +835,22 @@ export const wxDeg = (c) => Math.round(cfg.weather?.unit === 'fahrenheit' ? c * 
 
 let weatherRetry = 0;
 let weatherFor = ''; // the location the forecast in D.weather belongs to
-let unitShown = ''; // the unit the widgets last drew: a settings change redraws the cached forecast, no new request
+let unitShown = '', cityShown = ''; // display-only changes redraw cached weather without a new forecast request
 // the model is part of the key: another model is another forecast, fetched now rather than in up to 14 minutes
-const weatherKey = () => { const { lat, lon, provider } = cfg.weather || DEFAULT_CFG.weather; const model = wxModel(); return provider === 'caiyun' ? `caiyun-daily-v2:${lat},${lon}:${cfgVersion ?? ''}` : `v3:${lat},${lon}${model ? ':' + model : ''}`; };
+const weatherKey = () => { const { lat, lon, provider } = cfg.weather || DEFAULT_CFG.weather; const model = wxModel(); return provider === 'caiyun' ? `caiyun-daily-v3:${lat},${lon}:${cfgVersion ?? ''}` : `v4:${lat},${lon}${model ? ':' + model : ''}`; };
 // the agent passes only known model names; this guard keeps a hand-edited cached config out of the URL as well
 const wxModel = () => (/^[a-z0-9_]{1,40}$/.test(cfg.weather?.model || '') ? cfg.weather.model : '');
 export async function loadWeather(force = false) {
-  const { lat, lon, unit } = cfg.weather || DEFAULT_CFG.weather;
+  const { lat, lon, unit, city } = cfg.weather || DEFAULT_CFG.weather;
   const key = weatherKey();
   const cached = store.get('wx', null);
   // a new place starts from its own cache or from "Loading…", never from the previous place's forecast
   if (D.weather && weatherFor !== key) { D.weather = null; emit('weather'); }
   if (cached && cached.key === key && !D.weather) { D.weather = cached.data; weatherFor = key; emit('weather'); }
   // buildLayout keeps the widgets when the pages did not change, so a new unit must be drawn from here
-  else if (D.weather && unit !== unitShown) emit('weather');
+  else if (unit !== unitShown || city !== cityShown) emit('weather');
   unitShown = unit;
+  cityShown = city;
   if (!force && cached && cached.key === key && Date.now() - cached.at < 14 * 60_000) return;
   // only while a page shows the weather or AOD is on (PRIVACY.md): no widget, no request with the location;
   // also wait for the first agent config when no cached config exists, so FALLBACK_PAGES never leaks default coordinates
@@ -860,7 +861,7 @@ export async function loadWeather(force = false) {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
       '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day' +
       '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
-      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,daylight_duration,uv_index_max' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,daylight_duration,uv_index_max,relative_humidity_2m_mean' +
       '&timezone=auto&forecast_days=7' + (wxModel() ? '&models=' + wxModel() : '');
     const r = cfg.weather?.provider === 'caiyun'
       ? await fetch(`${API}/weather`, { signal: ctl.signal, cache: 'no-store', headers: { ...PANEL_HEADERS, 'X-PhoneBox-Timeout': '10000' } })

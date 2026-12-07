@@ -8,6 +8,10 @@ if (git -C $root status --porcelain) { throw 'Commit and push the reviewed chang
 $local = git -C $root rev-parse HEAD
 $remote = ((git -C $root ls-remote origin refs/heads/main) -split '\s+')[0]
 if ($LASTEXITCODE -or $local -ne $remote) { throw 'HEAD must match the published main branch' }
-gh workflow run release.yml --repo ersinkoc/phonebox --ref main -f ('draft=' + $Draft.IsPresent.ToString().ToLowerInvariant())
+$originUrl = git -C $root remote get-url origin
+if ($LASTEXITCODE -or $originUrl -notmatch 'github\.com[:/](?<repo>[^/]+/[^/]+?)(?:\.git)?$') { throw 'origin must be a GitHub repository' }
+$releaseRepo = $Matches.repo
+$version = ([xml](Get-Content -LiteralPath (Join-Path $root 'agent/PhoneBox.Agent/PhoneBox.Agent.csproj') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+gh workflow run release.yml --repo $releaseRepo --ref main -f ('version=' + $version) -f ('draft=' + $Draft.IsPresent.ToString().ToLowerInvariant())
 if ($LASTEXITCODE) { throw 'Release workflow dispatch failed' }
 Write-Host 'Release dispatched. Follow the workflow and complete docs/RELEASING.md.'

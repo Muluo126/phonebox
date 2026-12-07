@@ -4,7 +4,7 @@ import { weekStartDay } from './time.js';
 import { invalidateDeckState } from './controls.js';
 import { parseWidgets } from './stack.js';
 import { every } from './helpers.js';
-import { caiyunDay } from './forecast-details.js';
+import { forecastDay } from './forecast-details.js';
 
 function bindProcessLink(box, sortTarget) {
   if (!hasProcessesPage()) return;
@@ -68,32 +68,18 @@ W.forecast = {
     const daily = o.mode === 'daily';
     const row = h('div', 'fc');
     const title = h('span', null, tp(daily ? 'Forecast' : 'Next hours'));
-    let period = 'all';
-    const tabs = h('div', 'fc-period-tabs');
-    tabs.setAttribute('role', 'group');
-    tabs.setAttribute('aria-label', t('fc.period'));
-    for (const key of ['all', 'day', 'night']) {
-      const button = h('button', null, t(`fc.${key}`));
-      button.type = 'button';
-      button.dataset.period = key;
-      button.addEventListener('click', () => { period = key; view.update(); });
-      tabs.append(button);
-    }
-    tabs.hidden = true;
-    box.append(h('div', 'w-title', title, h('span', 'w-sub', '')), tabs, row);
+    box.append(h('div', 'w-title', title, h('span', 'w-sub', '')), row);
     const view = {
       update() {
         const w = D.weather;
         const caiyun = cfg.weather?.provider === 'caiyun';
         const days = caiyun ? 3 : 7;
         title.textContent = daily ? tpv('{n}-day forecast', { n: days }) : tp('Next hours');
-        tabs.hidden = !(daily && caiyun);
-        for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.dataset.period === period));
-        row.classList.toggle('fc-caiyun', daily && caiyun);
+        box.querySelector('.w-sub').textContent = cfg.weather?.city || '';
+        row.classList.toggle('fc-daily', daily);
         if (!w?.hourly || !w?.daily) {
           row.replaceChildren(h('div', 'empty', D.weather === null ? t('w.loading') : t('w.weatherUnavailable'))); return;
         }
-        box.querySelector('.w-sub').textContent = cfg.weather?.city || '';
         const vertical = box.clientHeight > box.clientWidth * 0.9;
         const room = vertical ? box.clientHeight - 30 : box.clientWidth - 16;
         const n = daily ? days : Math.max(3, Math.min(12, Math.floor(room / (vertical ? 30 : 50))));
@@ -105,11 +91,7 @@ W.forecast = {
             // some models (Météo-France, CMA) forecast fewer than 7 days and send null for the rest: stop there, not at "0°"
             if (d.temperature_2m_max?.[i] == null) break;
             const day = i === 0 ? t('time.today') : new Date(d.time[i] + 'T12:00').toLocaleDateString(LOCALE, { weekday: 'short' });
-            if (caiyun) { cells.push(caiyunDay(d, i, day, period)); continue; }
-            const rain = d.precipitation_probability_max?.[i];
-            cells.push(h('div', 'fc-i', h('span', 'fc-t', day), h('span', 'fc-ic', emo(wxIcon(d.weather_code[i]))),
-              h('span', 'fc-v', wxDeg(d.temperature_2m_max[i]) + '°', h('small', null, ' ' + wxDeg(d.temperature_2m_min[i]) + '°')),
-              h('span', 'fc-r', rain >= 20 ? rich(`💧${rain}%`) : '')));
+            cells.push(forecastDay(d, i, day));
           }
         } else {
           const hr = w.hourly;
@@ -121,7 +103,7 @@ W.forecast = {
             if (i >= hr.time.length || hr.temperature_2m?.[i] == null) break;
             const rain = hr.precipitation_probability?.[i];
             cells.push(h('div', 'fc-i', h('span', 'fc-t', k === 0 ? tp('Now') : hr.time[i].slice(11, 13)), h('span', 'fc-ic', emo(wxIcon(hr.weather_code[i], hr.is_day?.[i]))),
-              h('span', 'fc-v', wxDeg(hr.temperature_2m[i]) + '°'), h('span', 'fc-r', rain >= 20 ? rich(`💧${rain}%`) : '')));
+              h('span', 'fc-v', wxDeg(hr.temperature_2m[i]) + '°'), h('span', 'fc-r', rain >= 20 ? h('span', 'fc-probability', icon('umbrella', 's'), `${Math.round(rain)}%`) : '')));
           }
         }
         row.replaceChildren(...cells);

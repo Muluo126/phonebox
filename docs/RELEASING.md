@@ -5,7 +5,13 @@
 3. Run `python tools/check-release.py`, `./gradlew lintDebug assembleDebug` in `android`, the agent tests, `npm test` in `tools/ui-tests`, and
    `pwsh tools/test-install-apk.ps1` on Windows. Build and verify the release-signed APK.
 4. Commit the reviewed scope, push `main`, and wait for the build and Pages workflows to pass.
-5. Run the **release** workflow on that commit. Use a draft for artifact review, or publish after the gates pass.
+5. Manually run **Actions → release → Run workflow** on `main`, with **version = 0.10.15** (the input must match the
+   source version). The default publishes the release after the gates pass; check **Create the release as a draft**
+   to keep it private for review. `scripts/release.ps1` derives the target repository from `origin`.
+
+For a manually controlled release, the source commit can include `[skip ci]` to suppress push-triggered build and
+Pages runs. Manually dispatching **release** still runs its complete reusable checks. Version, tag availability and
+the six required signing secrets are checked before those longer checks begin.
 
 The release workflow reuses the build checks, then tests and smoke-runs the agent on native Windows x64/ARM64,
 Linux x64/ARM64, and macOS ARM64/Intel runners. It builds the signed APK, signs the macOS agent with PhoneBox's own certificate, creates

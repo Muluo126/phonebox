@@ -557,15 +557,20 @@ for (const [mode, rainy] of [['daily', true], ['hourly', true], ['daily', false]
       // Inline edges as distances from the inline start, so the checks read the same in both directions.
       const start = (b) => (m.rtl ? -b.right : b.left), end = (b) => (m.rtl ? -b.left : b.right);
       const spread = (xs) => Math.max(...xs) - Math.min(...xs);
-      const wet = m.rows.filter((cells) => cells[3]?.text);
+      const wet = m.rows.filter((cells) => parseFloat(cells[3]?.text) >= 20);
       expect(m.rtl).toBe(language === 'ar');
       expect(m.rows.length).toBeGreaterThanOrEqual(4);
       expect(m.rows.map((cells) => cells.length)).toEqual(m.rows.map(() => 4));
       expect(wet.length > 0 && wet.length < m.rows.length).toBe(rainy);
 
       expect(spread(m.rows.map(([day]) => start(day))), 'day start').toBeLessThanOrEqual(1);
-      expect(spread(m.rows.map(([, icon]) => (icon.left + icon.right) / 2)), 'icon centre').toBeLessThanOrEqual(1);
-      expect(spread(m.rows.map(([, , temp]) => end(temp))), 'temperature end').toBeLessThanOrEqual(1);
+      if (mode === 'daily') {
+        expect(spread(m.rows.map(([, temp]) => end(temp))), 'temperature end').toBeLessThanOrEqual(1);
+        expect(spread(m.rows.map(([, , humidity]) => end(humidity))), 'humidity end').toBeLessThanOrEqual(1);
+      } else {
+        expect(spread(m.rows.map(([, icon]) => (icon.left + icon.right) / 2)), 'icon centre').toBeLessThanOrEqual(1);
+        expect(spread(m.rows.map(([, , temp]) => end(temp))), 'temperature end').toBeLessThanOrEqual(1);
+      }
       if (rainy) expect(spread(wet.map(([, , , r]) => end(r))), 'rain end').toBeLessThanOrEqual(1);
       expect(Math.abs(start(m.rows[0][0]) - start(m.box)), 'day column at the inline start').toBeLessThanOrEqual(1);
       m.rows.forEach((cells, i) => {
