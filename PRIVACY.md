@@ -511,3 +511,11 @@ Third-party services have their own privacy policies; PhoneBox does not control 
 
 Questions or concerns: open an issue at <https://github.com/ersinkoc/phonebox/issues>, or for anything sensitive see
 [SECURITY.md](SECURITY.md).
+
+
+## Fork release source
+
+This fork defaults to `https://api.github.com/repos/Muluo126/phonebox/releases/latest` and its GitHub release assets
+for update metadata and installation downloads. Requests contain the normal GitHub HTTP headers; no panel contents
+or pairing secrets are sent. Disable automatic updates in Settings → Updates; existing configurations keep their
+chosen repository. `setup.ps1` and `setup.sh` download the same fork when explicitly run.

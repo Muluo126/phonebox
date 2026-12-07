@@ -91,7 +91,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         var appVersion = includeAndroid ? AppVersion : null;
         return new UpdateStatus(AppPaths.Version, appVersion, latest, _latest?.Url,
             latest is not null && Newer(latest, AppPaths.Version) && (RunningInBundle ? _latest!.AgentDmg : _latest!.AgentZip) is not null,
-            includeAndroid && latest is not null && _latest!.Apk is not null
+            includeAndroid && !IsEmbeddedApp(appVersion) && latest is not null && _latest!.Apk is not null
                 && (appVersion is not null && Newer(latest, appVersion) || PhoneRetryPending),
             _lastCheck, _state, _error);
     }
@@ -313,7 +313,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     public (PhoneApkState State, string? Path, string? Version) PhoneApkFor(string? appVersion)
     {
         var latest = _latest;
-        if (appVersion is not { Length: > 0 and < 32 } || latest?.Apk is null || latest.Sums is null || !Newer(latest.Version, appVersion))
+        if (appVersion is not { Length: > 0 and < 32 } || IsEmbeddedApp(appVersion) || latest?.Apk is null || latest.Sums is null || !Newer(latest.Version, appVersion))
             return (PhoneApkState.None, null, null);
         if (_phoneApk is { } ready && ready.Version == latest.Version)
         {
@@ -463,6 +463,13 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                 {
                     withoutApp.Add(serial);
                     SkipOnce(serial, "the PhoneBox app is not installed there, and an update never installs it (Settings › General › Install the phone app does)");
+                    continue;
+                }
+                if (System.Text.RegularExpressions.Regex.Match(dump, @"versionName=(\S+)") is { Success: true } versionMatch
+                    && IsEmbeddedApp(versionMatch.Groups[1].Value))
+                {
+                    _phoneFailures.TryRemove(serial, out _);
+                    SkipOnce(serial, "the embedded Gecko build is updated manually with the matching embedded APK");
                     continue;
                 }
                 // updated another way meanwhile (by hand, or from a store): nothing to install, and no retry left (#353)
@@ -999,19 +1006,23 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     /// </summary>
     internal static Release SelectAssets(JsonElement release, string rid)
     {
+        var tag = release.GetProperty("tag_name").GetString() ?? "";
+        var version = tag.TrimStart('v', 'V');
         string? apk = null, zip = null, sums = null, dmg = null;
         foreach (var a in release.GetProperty("assets").EnumerateArray())
         {
             var name = a.GetProperty("name").GetString() ?? "";
             var url = a.GetProperty("browser_download_url").GetString();
-            if (name.StartsWith("PhoneBox-", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)) apk = url;
+            if (name.Equals($"PhoneBox-{version}.apk", StringComparison.OrdinalIgnoreCase)) apk = url;
             if (name.StartsWith("PhoneBoxAgent-", StringComparison.OrdinalIgnoreCase) && name.EndsWith($"-{rid}.zip", StringComparison.OrdinalIgnoreCase)) zip = url;
             if (name.StartsWith("PhoneBox-", StringComparison.OrdinalIgnoreCase) && name.EndsWith($"-{rid}.dmg", StringComparison.OrdinalIgnoreCase)) dmg = url;
             if (name.StartsWith("SHA256SUMS-", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)) sums = url;
         }
-        var tag = release.GetProperty("tag_name").GetString() ?? "";
         return new Release(tag.TrimStart('v', 'V'), release.GetProperty("html_url").GetString(), apk, zip, sums, dmg);
     }
+
+    internal static bool IsEmbeddedApp(string? version) =>
+        version?.Contains("-gecko", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>
     /// The phones to update: all connected ones, or, when the app the phones report is already current, only those whose

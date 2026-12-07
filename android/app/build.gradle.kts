@@ -12,6 +12,7 @@ fun signingValue(name: String): String? =
 android {
     namespace = "net.oxog.phonebox.deskpanel"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "net.oxog.phonebox.deskpanel"
@@ -45,6 +46,17 @@ android {
         buildConfig = true
     }
 
+    flavorDimensions += "engine"
+    productFlavors {
+        create("system") { dimension = "engine" }
+        create("embedded") {
+            dimension = "engine"
+            versionNameSuffix = "-gecko128"
+            // Old vendor phones often have a 32-bit Android userspace, even on ARM64 hardware.
+            ndk { abiFilters += "armeabi-v7a" }
+        }
+    }
+
     lint {
         // Unsupported framework calls can crash old phones before the panel opens.
         fatal += "NewApi"
@@ -65,6 +77,7 @@ android {
 }
 
 dependencies {
+    "embeddedImplementation"("org.mozilla.geckoview:geckoview:128.0.20240725162350")
     implementation("androidx.webkit:webkit:1.12.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
