@@ -1247,7 +1247,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "未読 {n} 件",
       "w.discord.inVoice": "チャンネルに {n} 人",
       "w.discord.clear": "クリア",
-      "w.discord.dmCount": "DM {n}"
+      "w.discord.dmCount": "DM {n}",
+      "s.weather.provider": "天気データの提供元",
+      "s.weather.caiyun": "彩雲天気",
+      "s.weather.caiyunToken": "彩雲 Token / App Key",
+      "s.weather.caiyunSecret": "App Secret（任意）",
+      "s.weather.removeCredentials": "保存した認証情報を削除",
+      "s.weather.caiyunHint": "認証情報はこのパソコンにのみ保存されます。彩雲で Token または App Key / Secret を取得してください。中国本土の座標は自動変換され、大気質は引き続き Open-Meteo を使用します。",
+      "wx.haze": "煙霧",
+      "wx.dust": "浮遊粉塵",
+      "wx.sand": "砂塵",
+      "wx.wind": "強風"
     },
     "catalog": {
       "Swap": "スワップ",

@@ -1247,7 +1247,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} непрочит.",
       "w.discord.inVoice": "{n} у каналі",
       "w.discord.clear": "Очистити",
-      "w.discord.dmCount": "ПП {n}"
+      "w.discord.dmCount": "ПП {n}",
+      "s.weather.provider": "Джерело погоди",
+      "s.weather.caiyun": "Погода Caiyun",
+      "s.weather.caiyunToken": "Токен / ключ застосунку Caiyun",
+      "s.weather.caiyunSecret": "Секрет застосунку (необов’язково)",
+      "s.weather.removeCredentials": "Видалити збережені облікові дані",
+      "s.weather.caiyunHint": "Облікові дані залишаються на цьому комп’ютері. Отримайте токен або ключ і секрет застосунку в Caiyun. Координати материкового Китаю перетворюються автоматично; якість повітря надалі надходить з Open-Meteo.",
+      "wx.haze": "Імла",
+      "wx.dust": "Пил",
+      "wx.sand": "Пісок",
+      "wx.wind": "Вітер"
     },
     "catalog": {
       "Swap": "Swap",

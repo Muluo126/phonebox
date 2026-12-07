@@ -139,7 +139,7 @@ public sealed class AgentConfig
     public object ToPublic(string? deviceId = null, Func<Shortcut, (long? Rev, bool Upload)>? shortcutIcon = null,
         long? wallpaperRev = null, bool standbyForPhone = false, bool? bridgeExists = null) => new
     {
-        weather = Weather,
+        weather = Weather.ForPhone(),
         codexBar = CodexBar,
         night = Night,
         display = Display.ForPhone(standbyForPhone && DeviceSerial is { Length: > 0 } serial && UsesUsbDevice(serial)),
@@ -242,6 +242,10 @@ public sealed class AgentConfig
 
 public sealed class WeatherConfig
 {
+    public string Provider { get; set; } = "open-meteo";
+    /// <summary>Caiyun v2.6 token or App Key, and optional signing secret. Write-only; never sent to the phone.</summary>
+    public string? CaiyunToken { get; set; }
+    public string? CaiyunSecret { get; set; }
     public string City { get; set; } = "Tallinn";
     public double Lat { get; set; } = 59.437;
     public double Lon { get; set; } = 24.745;
@@ -257,6 +261,38 @@ public sealed class WeatherConfig
     /// </summary>
     [JsonConverter(typeof(WeatherModelJsonConverter))]
     public string Model { get; set; } = "";
+
+    public object ForPhone() => new { City, Lat, Lon, Unit, Model, Provider };
+
+    internal static void Redact(System.Text.Json.Nodes.JsonObject config)
+    {
+        if (config["weather"] is not System.Text.Json.Nodes.JsonObject weather) return;
+        foreach (var field in new[] { "caiyunToken", "caiyunSecret" })
+        {
+            weather[field + "Set"] = weather[field] is System.Text.Json.Nodes.JsonValue v
+                && v.TryGetValue<string>(out var key) && !string.IsNullOrWhiteSpace(key);
+            weather.Remove(field);
+        }
+    }
+
+    internal static bool KeepCredentials(WeatherConfig? proposed, WeatherConfig stored)
+    {
+        if (proposed is null) return false;
+        var kept = false;
+        if (proposed.CaiyunToken is null && stored.CaiyunToken is not null)
+        {
+            proposed.CaiyunToken = stored.CaiyunToken;
+            kept = true;
+        }
+        // A different App Key must not silently reuse the previous account's signing secret.
+        if (proposed.CaiyunSecret is null && stored.CaiyunSecret is not null
+            && proposed.CaiyunToken?.Trim() == stored.CaiyunToken?.Trim())
+        {
+            proposed.CaiyunSecret = stored.CaiyunSecret;
+            kept = true;
+        }
+        return kept;
+    }
 }
 
 public sealed class PingConfig
@@ -1071,6 +1107,7 @@ public sealed partial class ConfigStore(string path)
         var kept = MqttConfig.KeepPassword(proposed, current.Mqtt);
         kept |= SlackConfig.KeepToken(proposed, current.Slack);
         kept |= OllamaConfig.KeepApiKey(proposed, current.Ollama);
+        kept |= WeatherConfig.KeepCredentials(proposed?.Weather, current.Weather);
         kept |= KlipperConfig.KeepApiKeys(proposed, current.Klipper);
         kept |= BambuConfig.KeepAccessCodes(proposed, current.Bambu);
         kept |= OctoPrintConfig.KeepApiKeys(proposed, current.OctoPrint);
@@ -1215,6 +1252,9 @@ public sealed partial class ConfigStore(string path)
         c.Weather ??= new();
         c.Weather.Unit = WeatherUnitJsonConverter.Normalize(c.Weather.Unit);
         c.Weather.Model = WeatherModelJsonConverter.Normalize(c.Weather.Model);
+        c.Weather.Provider = string.Equals(c.Weather.Provider?.Trim(), "caiyun", StringComparison.OrdinalIgnoreCase) ? "caiyun" : "open-meteo";
+        c.Weather.CaiyunToken = c.Weather.CaiyunToken?.Trim();
+        c.Weather.CaiyunSecret = c.Weather.CaiyunSecret?.Trim();
         c.CodexBar ??= new();
         // The same ids as the checkboxes in settings.html (cb_claude, cb_codex, cb_antigravity, cb_grok, cb_ollama,
         // cb_opencode). OpenCode's quota comes from CodexBar (codexbar usage --provider opencode) (#1295).

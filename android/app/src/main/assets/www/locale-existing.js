@@ -38,7 +38,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} unread",
       "w.discord.inVoice": "{n} in the channel",
       "w.discord.clear": "Clear",
-      "w.discord.dmCount": "DM {n}"
+      "w.discord.dmCount": "DM {n}",
+      "s.weather.provider": "Weather source",
+      "s.weather.caiyun": "Caiyun Weather",
+      "s.weather.caiyunToken": "Caiyun Token / App Key",
+      "s.weather.caiyunSecret": "App Secret (optional)",
+      "s.weather.removeCredentials": "Remove saved credentials",
+      "s.weather.caiyunHint": "Credentials stay on this computer. Get a Token or App Key / Secret from Caiyun. Mainland coordinates are converted automatically; air quality still uses Open-Meteo.",
+      "wx.haze": "Haze",
+      "wx.dust": "Dust",
+      "wx.sand": "Sand",
+      "wx.wind": "Wind"
     }
   },
   "de": {
@@ -627,7 +637,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} ungelesen",
       "w.discord.inVoice": "{n} im Kanal",
       "w.discord.clear": "Leeren",
-      "w.discord.dmCount": "DN {n}"
+      "w.discord.dmCount": "DN {n}",
+      "s.weather.provider": "Wetterquelle",
+      "s.weather.caiyun": "Caiyun-Wetter",
+      "s.weather.caiyunToken": "Caiyun-Token / App-Key",
+      "s.weather.caiyunSecret": "App-Secret (optional)",
+      "s.weather.removeCredentials": "Gespeicherte Zugangsdaten entfernen",
+      "s.weather.caiyunHint": "Zugangsdaten bleiben auf diesem Computer. Token oder App-Key / Secret gibt es bei Caiyun. Koordinaten im chinesischen Festland werden automatisch umgerechnet; die Luftqualität kommt weiterhin von Open-Meteo.",
+      "wx.haze": "Dunst",
+      "wx.dust": "Staub",
+      "wx.sand": "Sand",
+      "wx.wind": "Wind"
     },
     "catalog": {
       "Swap": "Swap",
@@ -2411,7 +2431,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} non lus",
       "w.discord.inVoice": "{n} dans le salon",
       "w.discord.clear": "Effacer",
-      "w.discord.dmCount": "MP {n}"
+      "w.discord.dmCount": "MP {n}",
+      "s.weather.provider": "Source météo",
+      "s.weather.caiyun": "Météo Caiyun",
+      "s.weather.caiyunToken": "Jeton / clé App Caiyun",
+      "s.weather.caiyunSecret": "Secret App (facultatif)",
+      "s.weather.removeCredentials": "Supprimer les identifiants enregistrés",
+      "s.weather.caiyunHint": "Les identifiants restent sur cet ordinateur. Obtenez un jeton ou une clé App / un secret auprès de Caiyun. Les coordonnées en Chine continentale sont converties automatiquement ; la qualité de l’air utilise toujours Open-Meteo.",
+      "wx.haze": "Brume sèche",
+      "wx.dust": "Poussière",
+      "wx.sand": "Sable",
+      "wx.wind": "Vent"
     },
     "catalog": {
       "Swap": "Swap",
@@ -4195,7 +4225,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} sin leer",
       "w.discord.inVoice": "{n} en el canal",
       "w.discord.clear": "Limpiar",
-      "w.discord.dmCount": "MD {n}"
+      "w.discord.dmCount": "MD {n}",
+      "s.weather.provider": "Fuente del tiempo",
+      "s.weather.caiyun": "Tiempo de Caiyun",
+      "s.weather.caiyunToken": "Token / clave de aplicación de Caiyun",
+      "s.weather.caiyunSecret": "Secreto de aplicación (opcional)",
+      "s.weather.removeCredentials": "Eliminar credenciales guardadas",
+      "s.weather.caiyunHint": "Las credenciales se guardan en este equipo. Obtén un token o una clave y secreto de aplicación en Caiyun. Las coordenadas de China continental se convierten automáticamente; la calidad del aire sigue usando Open-Meteo.",
+      "wx.haze": "Calima",
+      "wx.dust": "Polvo",
+      "wx.sand": "Arena",
+      "wx.wind": "Viento"
     },
     "catalog": {
       "Swap": "Swap",
@@ -5979,7 +6019,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} non letti",
       "w.discord.inVoice": "{n} nel canale",
       "w.discord.clear": "Cancella",
-      "w.discord.dmCount": "MD {n}"
+      "w.discord.dmCount": "MD {n}",
+      "s.weather.provider": "Fonte meteo",
+      "s.weather.caiyun": "Meteo Caiyun",
+      "s.weather.caiyunToken": "Token / chiave App Caiyun",
+      "s.weather.caiyunSecret": "Segreto App (facoltativo)",
+      "s.weather.removeCredentials": "Rimuovi credenziali salvate",
+      "s.weather.caiyunHint": "Le credenziali restano su questo computer. Ottieni un token o una chiave App / un segreto da Caiyun. Le coordinate della Cina continentale vengono convertite automaticamente; la qualità dell’aria usa ancora Open-Meteo.",
+      "wx.haze": "Foschia",
+      "wx.dust": "Polvere",
+      "wx.sand": "Sabbia",
+      "wx.wind": "Vento"
     },
     "catalog": {
       "Swap": "Swap",
@@ -7763,7 +7813,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} por ler",
       "w.discord.inVoice": "{n} no canal",
       "w.discord.clear": "Limpar",
-      "w.discord.dmCount": "MD {n}"
+      "w.discord.dmCount": "MD {n}",
+      "s.weather.provider": "Fonte meteorológica",
+      "s.weather.caiyun": "Meteorologia Caiyun",
+      "s.weather.caiyunToken": "Token / chave da aplicação Caiyun",
+      "s.weather.caiyunSecret": "Segredo da aplicação (opcional)",
+      "s.weather.removeCredentials": "Remover credenciais guardadas",
+      "s.weather.caiyunHint": "As credenciais ficam neste computador. Obtenha um token ou chave e segredo da aplicação na Caiyun. As coordenadas da China continental são convertidas automaticamente; a qualidade do ar continua a usar Open-Meteo.",
+      "wx.haze": "Névoa seca",
+      "wx.dust": "Poeira",
+      "wx.sand": "Areia",
+      "wx.wind": "Vento"
     },
     "catalog": {
       "Swap": "Swap",
@@ -9080,7 +9140,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.pageSwitch.rotationSecHint": "Abaixo de “No mínimo (segundos entre duas trocas automáticas)” é o telefone que dita o ritmo.",
       "s.pageSwitch.rotationPages": "Páginas na rotação",
       "s.pageSwitch.rotationPagesHint": "Só estas páginas mudam sozinhas; as demais ficam a um gesto. Marque todas para percorrer cada página ativada.",
-      "s.js.keepTwoRotation": "Mantenha pelo menos duas páginas na rotação"
+      "s.js.keepTwoRotation": "Mantenha pelo menos duas páginas na rotação",
+      "s.weather.provider": "Fonte do clima",
+      "s.weather.caiyun": "Clima Caiyun",
+      "s.weather.caiyunToken": "Token / chave do aplicativo Caiyun",
+      "s.weather.caiyunSecret": "Segredo do aplicativo (opcional)",
+      "s.weather.removeCredentials": "Remover credenciais salvas",
+      "s.weather.caiyunHint": "As credenciais ficam neste computador. Obtenha um token ou chave e segredo do aplicativo na Caiyun. As coordenadas da China continental são convertidas automaticamente; a qualidade do ar continua usando Open-Meteo.",
+      "wx.haze": "Névoa seca",
+      "wx.dust": "Poeira",
+      "wx.sand": "Areia",
+      "wx.wind": "Vento"
     },
     "catalog": {
       "Swap": "Swap",
@@ -9822,7 +9892,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} ongelezen",
       "w.discord.inVoice": "{n} in het kanaal",
       "w.discord.clear": "Wissen",
-      "w.discord.dmCount": "PB {n}"
+      "w.discord.dmCount": "PB {n}",
+      "s.weather.provider": "Weerbron",
+      "s.weather.caiyun": "Caiyun-weer",
+      "s.weather.caiyunToken": "Caiyun-token / appsleutel",
+      "s.weather.caiyunSecret": "Appgeheim (optioneel)",
+      "s.weather.removeCredentials": "Opgeslagen inloggegevens verwijderen",
+      "s.weather.caiyunHint": "Inloggegevens blijven op deze computer. Haal een token of appsleutel en geheim op bij Caiyun. Coördinaten in het Chinese vasteland worden automatisch omgezet; luchtkwaliteit blijft Open-Meteo gebruiken.",
+      "wx.haze": "Nevel",
+      "wx.dust": "Stof",
+      "wx.sand": "Zand",
+      "wx.wind": "Wind"
     },
     "catalog": {
       "Swap": "Swap",
@@ -11606,7 +11686,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} nieprzeczyt.",
       "w.discord.inVoice": "{n} na kanale",
       "w.discord.clear": "Wyczyść",
-      "w.discord.dmCount": "PW {n}"
+      "w.discord.dmCount": "PW {n}",
+      "s.weather.provider": "Źródło pogody",
+      "s.weather.caiyun": "Pogoda Caiyun",
+      "s.weather.caiyunToken": "Token / klucz aplikacji Caiyun",
+      "s.weather.caiyunSecret": "Sekret aplikacji (opcjonalnie)",
+      "s.weather.removeCredentials": "Usuń zapisane dane uwierzytelniające",
+      "s.weather.caiyunHint": "Dane uwierzytelniające pozostają na tym komputerze. Uzyskaj token albo klucz i sekret aplikacji w Caiyun. Współrzędne w Chinach kontynentalnych są przeliczane automatycznie; jakość powietrza nadal pochodzi z Open-Meteo.",
+      "wx.haze": "Zamglenie",
+      "wx.dust": "Pył",
+      "wx.sand": "Piasek",
+      "wx.wind": "Wiatr"
     },
     "catalog": {
       "Swap": "Swap",
@@ -13390,7 +13480,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} непрочит.",
       "w.discord.inVoice": "{n} в канале",
       "w.discord.clear": "Очистить",
-      "w.discord.dmCount": "ЛС {n}"
+      "w.discord.dmCount": "ЛС {n}",
+      "s.weather.provider": "Источник погоды",
+      "s.weather.caiyun": "Погода Caiyun",
+      "s.weather.caiyunToken": "Токен / ключ приложения Caiyun",
+      "s.weather.caiyunSecret": "Секрет приложения (необязательно)",
+      "s.weather.removeCredentials": "Удалить сохранённые учётные данные",
+      "s.weather.caiyunHint": "Учётные данные остаются на этом компьютере. Получите токен или ключ и секрет приложения в Caiyun. Координаты материкового Китая преобразуются автоматически; качество воздуха по-прежнему берётся из Open-Meteo.",
+      "wx.haze": "Мгла",
+      "wx.dust": "Пыль",
+      "wx.sand": "Песок",
+      "wx.wind": "Ветер"
     },
     "catalog": {
       "Swap": "Swap",
@@ -14817,7 +14917,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} αδιάβαστα",
       "w.discord.inVoice": "{n} στο κανάλι",
       "w.discord.clear": "Εκκαθάριση",
-      "w.discord.dmCount": "Μήν. {n}"
+      "w.discord.dmCount": "Μήν. {n}",
+      "s.weather.provider": "Πηγή καιρού",
+      "s.weather.caiyun": "Καιρός Caiyun",
+      "s.weather.caiyunToken": "Διακριτικό / κλειδί εφαρμογής Caiyun",
+      "s.weather.caiyunSecret": "Μυστικό εφαρμογής (προαιρετικό)",
+      "s.weather.removeCredentials": "Διαγραφή αποθηκευμένων διαπιστευτηρίων",
+      "s.weather.caiyunHint": "Τα διαπιστευτήρια παραμένουν σε αυτόν τον υπολογιστή. Λάβετε διακριτικό ή κλειδί και μυστικό εφαρμογής από το Caiyun. Οι συντεταγμένες της ηπειρωτικής Κίνας μετατρέπονται αυτόματα· η ποιότητα αέρα εξακολουθεί να προέρχεται από το Open-Meteo.",
+      "wx.haze": "Αχλύς",
+      "wx.dust": "Σκόνη",
+      "wx.sand": "Άμμος",
+      "wx.wind": "Άνεμος"
     },
     "catalog": {
       "Swap": "Swap",
@@ -15403,7 +15513,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} chưa đọc",
       "w.discord.inVoice": "{n} trong kênh",
       "w.discord.clear": "Xóa",
-      "w.discord.dmCount": "TN {n}"
+      "w.discord.dmCount": "TN {n}",
+      "s.weather.provider": "Nguồn thời tiết",
+      "s.weather.caiyun": "Thời tiết Caiyun",
+      "s.weather.caiyunToken": "Token / App Key của Caiyun",
+      "s.weather.caiyunSecret": "App Secret (không bắt buộc)",
+      "s.weather.removeCredentials": "Xóa thông tin xác thực đã lưu",
+      "s.weather.caiyunHint": "Thông tin xác thực chỉ được lưu trên máy tính. Lấy Token hoặc App Key / Secret từ Caiyun. Tọa độ tại Trung Quốc đại lục được tự động chuyển đổi; chất lượng không khí vẫn dùng Open-Meteo.",
+      "wx.haze": "Khói mù",
+      "wx.dust": "Bụi",
+      "wx.sand": "Cát bụi",
+      "wx.wind": "Gió mạnh"
     },
     "catalog": {
       "Swap": "Swap",
@@ -16511,7 +16631,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.steam.state.snooze": "暂离",
       "w.steam.turnOn": "请在「设置 › 常规」中连接 Steam",
       "w.steamlib.launchOthersOff": "请在小组件设置中启用「允许手机启动非 Steam 游戏」",
-      "w.stopListening": "停止收听"
+      "w.stopListening": "停止收听",
+      "s.weather.provider": "天气来源",
+      "s.weather.caiyun": "彩云天气",
+      "s.weather.caiyunToken": "彩云 Token / App Key",
+      "s.weather.caiyunSecret": "App Secret（可选）",
+      "s.weather.removeCredentials": "删除已保存的凭据",
+      "s.weather.caiyunHint": "凭据仅保存在电脑上。请从彩云开放平台获取 Token 或 App Key / Secret；中国大陆坐标自动转换。空气质量组件仍使用 Open-Meteo。",
+      "wx.haze": "霾",
+      "wx.dust": "浮尘",
+      "wx.sand": "沙尘",
+      "wx.wind": "大风"
     },
     "catalog": {
       "Swap": "交换空间",

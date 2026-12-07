@@ -1247,7 +1247,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} 則未讀",
       "w.discord.inVoice": "頻道中 {n} 人",
       "w.discord.clear": "清除",
-      "w.discord.dmCount": "私訊 {n}"
+      "w.discord.dmCount": "私訊 {n}",
+      "s.weather.provider": "天氣來源",
+      "s.weather.caiyun": "彩雲天氣",
+      "s.weather.caiyunToken": "彩雲 Token / App Key",
+      "s.weather.caiyunSecret": "App Secret（選填）",
+      "s.weather.removeCredentials": "刪除已儲存的憑證",
+      "s.weather.caiyunHint": "憑證僅儲存在電腦上。請從彩雲開放平台取得 Token 或 App Key / Secret；中國大陸座標自動轉換。空氣品質元件仍使用 Open-Meteo。",
+      "wx.haze": "霾",
+      "wx.dust": "浮塵",
+      "wx.sand": "沙塵",
+      "wx.wind": "強風"
     },
     "catalog": {
       "Swap": "交換空間",

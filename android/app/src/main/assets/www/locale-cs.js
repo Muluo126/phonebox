@@ -1247,7 +1247,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} nepřečt.",
       "w.discord.inVoice": "{n} v kanálu",
       "w.discord.clear": "Vymazat",
-      "w.discord.dmCount": "SZ {n}"
+      "w.discord.dmCount": "SZ {n}",
+      "s.weather.provider": "Zdroj počasí",
+      "s.weather.caiyun": "Počasí Caiyun",
+      "s.weather.caiyunToken": "Token / klíč aplikace Caiyun",
+      "s.weather.caiyunSecret": "Tajemství aplikace (volitelné)",
+      "s.weather.removeCredentials": "Odstranit uložené přihlašovací údaje",
+      "s.weather.caiyunHint": "Přihlašovací údaje zůstávají na tomto počítači. Získejte token nebo klíč a tajemství aplikace u Caiyun. Souřadnice pevninské Číny se převádějí automaticky; kvalita ovzduší nadále pochází z Open-Meteo.",
+      "wx.haze": "Zákal",
+      "wx.dust": "Prach",
+      "wx.sand": "Písek",
+      "wx.wind": "Vítr"
     },
     "catalog": {
       "Swap": "Swap",

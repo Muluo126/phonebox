@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.10.14 — 2026-12-07
+
+- Weather: choose **Caiyun Weather** or Open-Meteo in Settings. Caiyun supports a v2.6 Token or an App Key and App
+  Secret. The desktop agent keeps the credentials private and serves current conditions, hourly and daily forecasts
+  to the existing weather, forecast, clock and sun widgets. Requests are cached across phones for 14 minutes.
+- Caiyun's humidity, precipitation probabilities, day/night conditions and sunrise/sunset are adapted to the panel's
+  existing data format. Mainland city-search coordinates are converted to GCJ-02. Air quality remains on Open-Meteo;
+  Caiyun's categorical UV severity is not displayed as a numeric UV index.
+- Pages: each workflow attempt uses its own artifact name, so rerunning a deployment no longer finds duplicate artifacts.
+
 ## 0.10.13 — 2026-12-05
 
 **New widget:** OctoPrint printer, in the Web & data category: printers run by OctoPrint (OctoPi) on your network,

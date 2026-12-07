@@ -1247,7 +1247,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "읽지 않음 {n}",
       "w.discord.inVoice": "채널에 {n}명",
       "w.discord.clear": "지우기",
-      "w.discord.dmCount": "DM {n}"
+      "w.discord.dmCount": "DM {n}",
+      "s.weather.provider": "날씨 제공자",
+      "s.weather.caiyun": "차이윈 날씨",
+      "s.weather.caiyunToken": "차이윈 Token / App Key",
+      "s.weather.caiyunSecret": "App Secret (선택 사항)",
+      "s.weather.removeCredentials": "저장된 인증 정보 삭제",
+      "s.weather.caiyunHint": "인증 정보는 이 컴퓨터에만 저장됩니다. 차이윈에서 Token 또는 App Key / Secret을 발급받으세요. 중국 본토 좌표는 자동 변환되며 대기질은 계속 Open-Meteo를 사용합니다.",
+      "wx.haze": "연무",
+      "wx.dust": "먼지",
+      "wx.sand": "모래먼지",
+      "wx.wind": "강풍"
     },
     "catalog": {
       "Swap": "스왑",

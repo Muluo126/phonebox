@@ -99,6 +99,7 @@ builder.Services.AddSingleton<ControlDeck>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ControlDeck>());
 builder.Services.AddSingleton<PushStore>();
 builder.Services.AddSingleton<StockService>();
+builder.Services.AddSingleton(_ => new CaiyunWeather());
 // Phone bridge (macOS only): clipboard sharing with the paired phone. Every switch is off until Settings turns it on.
 builder.Services.AddSingleton<BridgeStream>();
 #if !WINDOWS
@@ -455,6 +456,7 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
     MqttConfig.Redact(settings);
     SlackConfig.Redact(settings); // the Slack token too: "tokenSet" instead
     OllamaConfig.Redact(settings); // and the Ollama API key: "apiKeySet" instead
+    WeatherConfig.Redact(settings); // weather credentials stay on this computer too
     KlipperConfig.Redact(settings); // and each Klipper printer's API key: "apiKeySet" instead
     BambuConfig.Redact(settings); // and each Bambu printer's access code: "accessCodeSet" instead
     OctoPrintConfig.Redact(settings); // and each OctoPrint printer's API key: "apiKeySet" instead
@@ -1458,6 +1460,20 @@ app.MapGet("/api/llamaswap", (LlamaSwapMonitor m) =>
 app.MapGet("/api/work", (SessionMonitor s, GitHubMonitor gh, ConfigStore cfg) => Results.Json(WorkFeed.Build(s, gh, cfg.Get().WorkBuddy, WorkBuddyHook.InstalledCached())));
 
 app.MapGet("/api/proxy", (string? url, CancellationToken ct) => WidgetFeedProxy.FetchAsync(url, ct));
+// Only the configured location is queried; credentials never appear in a phone URL or response.
+app.MapGet("/api/weather", async (ConfigStore cfg, CaiyunWeather weather, CancellationToken ct) =>
+{
+    try { return Results.Json(await weather.GetAsync(cfg.Get().Weather, ct)); }
+    catch (CaiyunWeatherException ex) { return Results.BadRequest(new { error = ex.Message }); }
+});
+// Test stays local, like the settings page. Omitted credentials reuse the saved ones.
+app.MapPost("/api/weather/test", async (WeatherConfig body, ConfigStore cfg, CaiyunWeather weather, CancellationToken ct) =>
+{
+    WeatherConfig.KeepCredentials(body, cfg.Get().Weather);
+    body.Provider = "caiyun";
+    try { return Results.Json(await weather.GetAsync(body, ct)); }
+    catch (CaiyunWeatherException ex) { return Results.BadRequest(new { error = ex.Message }); }
+});
 
 app.MapGet("/api/procs", (ProcessMonitor procs, int? top) =>
 {

@@ -578,7 +578,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} okunmamış",
       "w.discord.inVoice": "Kanalda {n} kişi",
       "w.discord.clear": "Temizle",
-      "w.discord.dmCount": "DM {n}"
+      "w.discord.dmCount": "DM {n}",
+      "s.weather.provider": "Hava durumu kaynağı",
+      "s.weather.caiyun": "Caiyun hava durumu",
+      "s.weather.caiyunToken": "Caiyun belirteci / uygulama anahtarı",
+      "s.weather.caiyunSecret": "Uygulama sırrı (isteğe bağlı)",
+      "s.weather.removeCredentials": "Kayıtlı kimlik bilgilerini kaldır",
+      "s.weather.caiyunHint": "Kimlik bilgileri bu bilgisayarda kalır. Caiyun’dan bir belirteç veya uygulama anahtarı ve sırrı alın. Çin ana karası koordinatları otomatik dönüştürülür; hava kalitesi hâlâ Open-Meteo kullanır.",
+      "wx.haze": "Pus",
+      "wx.dust": "Toz",
+      "wx.sand": "Kum",
+      "wx.wind": "Rüzgâr"
     },
     "catalog": {
       "Swap": "Swap",

@@ -1247,7 +1247,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} अपठित",
       "w.discord.inVoice": "चैनल में {n}",
       "w.discord.clear": "साफ़ करें",
-      "w.discord.dmCount": "DM {n}"
+      "w.discord.dmCount": "DM {n}",
+      "s.weather.provider": "मौसम का स्रोत",
+      "s.weather.caiyun": "कैइयुन मौसम",
+      "s.weather.caiyunToken": "कैइयुन टोकन / ऐप कुंजी",
+      "s.weather.caiyunSecret": "ऐप सीक्रेट (वैकल्पिक)",
+      "s.weather.removeCredentials": "सहेजे गए क्रेडेंशियल हटाएँ",
+      "s.weather.caiyunHint": "क्रेडेंशियल केवल इस कंप्यूटर पर रहते हैं। कैइयुन से टोकन या ऐप कुंजी और सीक्रेट प्राप्त करें। मुख्यभूमि चीन के निर्देशांक अपने आप बदले जाते हैं; वायु गुणवत्ता अब भी Open-Meteo से आती है।",
+      "wx.haze": "धुंध",
+      "wx.dust": "धूल",
+      "wx.sand": "रेत",
+      "wx.wind": "तेज़ हवा"
     },
     "catalog": {
       "Swap": "स्वैप",

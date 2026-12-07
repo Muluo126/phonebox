@@ -1242,7 +1242,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} necitite",
       "w.discord.inVoice": "{n} în canal",
       "w.discord.clear": "Golește",
-      "w.discord.dmCount": "MD {n}"
+      "w.discord.dmCount": "MD {n}",
+      "s.weather.provider": "Sursa meteo",
+      "s.weather.caiyun": "Vremea Caiyun",
+      "s.weather.caiyunToken": "Token / cheie de aplicație Caiyun",
+      "s.weather.caiyunSecret": "Secretul aplicației (opțional)",
+      "s.weather.removeCredentials": "Șterge datele de acces salvate",
+      "s.weather.caiyunHint": "Datele de acces rămân pe acest calculator. Obține un token sau o cheie și un secret de aplicație de la Caiyun. Coordonatele din China continentală sunt convertite automat; calitatea aerului folosește în continuare Open-Meteo.",
+      "wx.haze": "Pâclă",
+      "wx.dust": "Praf",
+      "wx.sand": "Nisip",
+      "wx.wind": "Vânt"
     },
     "catalog": {
       "Swap": "Swap",

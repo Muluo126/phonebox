@@ -818,6 +818,7 @@ export function metricText(m, s) {
 // The condition names are i18n keys: they are translated when the line is drawn, not when this table is built, so a
 // language change applies without reloading the panel.
 export const WX = {
+  4: ['wx.haze', '🌫️'], 6: ['wx.dust', '🌫️'], 7: ['wx.sand', '🌪️'], 18: ['wx.wind', '💨'],
   0: ['wx.clear', '☀️', '🌙'], 1: ['wx.mostlyClear', '🌤️', '🌙'], 2: ['wx.partlyCloudy', '⛅', '☁️'], 3: ['wx.overcast', '☁️', '☁️'],
   45: ['wx.fog', '🌫️'], 48: ['wx.rimeFog', '🌫️'],
   51: ['wx.lightDrizzle', '🌦️'], 53: ['wx.drizzle', '🌦️'], 55: ['wx.heavyDrizzle', '🌧️'], 56: ['wx.freezingDrizzle', '🌧️'], 57: ['wx.freezingDrizzle', '🌧️'],
@@ -836,7 +837,7 @@ let weatherRetry = 0;
 let weatherFor = ''; // the location the forecast in D.weather belongs to
 let unitShown = ''; // the unit the widgets last drew: a settings change redraws the cached forecast, no new request
 // the model is part of the key: another model is another forecast, fetched now rather than in up to 14 minutes
-const weatherKey = () => { const { lat, lon } = cfg.weather || DEFAULT_CFG.weather; const model = wxModel(); return `v3:${lat},${lon}${model ? ':' + model : ''}`; };
+const weatherKey = () => { const { lat, lon, provider } = cfg.weather || DEFAULT_CFG.weather; const model = wxModel(); return provider === 'caiyun' ? `caiyun:${lat},${lon}:${cfgVersion ?? ''}` : `v3:${lat},${lon}${model ? ':' + model : ''}`; };
 // the agent passes only known model names; this guard keeps a hand-edited cached config out of the URL as well
 const wxModel = () => (/^[a-z0-9_]{1,40}$/.test(cfg.weather?.model || '') ? cfg.weather.model : '');
 export async function loadWeather(force = false) {
@@ -853,15 +854,17 @@ export async function loadWeather(force = false) {
   // only while a page shows the weather or AOD is on (PRIVACY.md): no widget, no request with the location;
   // also wait for the first agent config when no cached config exists, so FALLBACK_PAGES never leaks default coordinates
   if (!(anyNeeds('weather') || aodWeatherWanted()) || (!PREVIEW && cfgVersion === null && !store.get('cfg', null))) return;
+  const ctl = new AbortController();
+  const timeout = setTimeout(() => ctl.abort(), cfg.weather?.provider === 'caiyun' ? 10_000 : 8000);
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
       '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day' +
       '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,daylight_duration,uv_index_max' +
       '&timezone=auto&forecast_days=7' + (wxModel() ? '&models=' + wxModel() : '');
-    const ctl = new AbortController();
-    setTimeout(() => ctl.abort(), 8000);
-    const r = await safeFetch(url, { signal: ctl.signal });
+    const r = cfg.weather?.provider === 'caiyun'
+      ? await fetch(`${API}/weather`, { signal: ctl.signal, cache: 'no-store', headers: { ...PANEL_HEADERS, 'X-PhoneBox-Timeout': '10000' } })
+      : await safeFetch(url, { signal: ctl.signal });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const data = await r.json();
     // an error answer (from Open-Meteo or the agent's fallback) must not be kept as the forecast for 14 minutes
@@ -875,7 +878,7 @@ export async function loadWeather(force = false) {
     // false, not null: the widgets say "Weather unavailable" instead of "Loading…" for good, and try again soon
     if (!D.weather) { D.weather = false; emit('weather'); }
     if (!weatherRetry) weatherRetry = setTimeout(() => { weatherRetry = 0; loadWeather(); }, 2 * 60_000);
-  }
+  } finally { clearTimeout(timeout); }
 }
 
 /** The forecast as lines of text; humidity only where a widget asks for it (#977). */

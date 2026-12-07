@@ -1247,7 +1247,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} belum dibaca",
       "w.discord.inVoice": "{n} di saluran",
       "w.discord.clear": "Bersihkan",
-      "w.discord.dmCount": "DM {n}"
+      "w.discord.dmCount": "DM {n}",
+      "s.weather.provider": "Sumber cuaca",
+      "s.weather.caiyun": "Cuaca Caiyun",
+      "s.weather.caiyunToken": "Token / kunci aplikasi Caiyun",
+      "s.weather.caiyunSecret": "Rahasia aplikasi (opsional)",
+      "s.weather.removeCredentials": "Hapus kredensial tersimpan",
+      "s.weather.caiyunHint": "Kredensial tetap di komputer ini. Dapatkan token atau kunci dan rahasia aplikasi dari Caiyun. Koordinat Tiongkok daratan dikonversi otomatis; kualitas udara tetap memakai Open-Meteo.",
+      "wx.haze": "Kabut asap",
+      "wx.dust": "Debu",
+      "wx.sand": "Pasir",
+      "wx.wind": "Angin"
     },
     "catalog": {
       "Swap": "Swap",

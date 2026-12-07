@@ -61,7 +61,7 @@ h2 { font-size: 20px; margin: 0 0 4px; }
 .field .hint { font-size: 12px; color: var(--muted); }
 .field .hint.macro-help { white-space: pre-line; font-family: ui-monospace, Consolas, monospace; line-height: 1.5; padding: 8px 10px; background: rgba(255, 255, 255, .04); border-radius: 8px; }
 #adbFound { overflow-wrap: anywhere; }
-input[type=text], input[type=number], input[type=time], select, textarea {
+input[type=text], input[type=number], input[type=time], #weatherCaiyun input[type=password], select, textarea {
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; outline: none; min-width: 0;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
@@ -650,6 +650,16 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 
       <div class="card" data-status="weather.city" data-area="data">
         <h3 data-i18n="s.weather.title">Weather</h3>
+        <div class="field"><label for="weatherProvider" data-i18n="s.weather.provider">Weather source</label>
+          <select id="weatherProvider" data-bind="weather.provider"><option value="open-meteo">Open-Meteo</option><option value="caiyun" data-i18n="s.weather.caiyun">Caiyun Weather</option></select></div>
+        <div id="weatherCaiyun" hidden>
+          <div class="grid2">
+            <div class="field"><label for="caiyunToken" data-i18n="s.weather.caiyunToken">Caiyun Token / App Key</label><input id="caiyunToken" type="password" autocomplete="new-password" spellcheck="false"></div>
+            <div class="field"><label for="caiyunSecret" data-i18n="s.weather.caiyunSecret">App Secret (optional)</label><input id="caiyunSecret" type="password" autocomplete="new-password" spellcheck="false"></div>
+          </div>
+          <div class="row" style="gap:8px"><button class="btn sm" id="caiyunRemove" data-i18n="s.weather.removeCredentials" hidden>Remove saved credentials</button><button class="btn sm" id="caiyunTest" data-i18n="s.test">Test</button><span id="caiyunStatus" class="hint" role="status"></span></div>
+          <p class="hint" data-i18n="s.weather.caiyunHint">Get a Token, or an App Key and App Secret, from the Caiyun developer platform. Credentials stay on this computer. Mainland coordinates are converted automatically. Air quality still uses Open-Meteo.</p>
+        </div>
         <div class="field">
           <label data-i18n="s.weather.searchCity">Search for a city</label>
           <div class="row"><input type="text" id="citySearch" data-i18n-placeholder="s.weather.searchPlaceholder" placeholder="e.g. Tallinn, Berlin…" style="flex:1"><button class="btn" id="cityBtn" data-i18n="s.weather.searchBtn">Search</button></div>
@@ -663,7 +673,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           </div>
           <div class="field"><label for="weatherUnit" data-i18n="s.weather.unit">Temperature unit</label>
             <select id="weatherUnit" data-bind="weather.unit"><option value="celsius" data-i18n="s.weather.unitC">Celsius (°C)</option><option value="fahrenheit" data-i18n="s.weather.unitF">Fahrenheit (°F)</option></select></div>
-          <div class="field"><label for="weatherModel" data-i18n="s.weather.model">Forecast model</label>
+          <div class="field" id="weatherModelField"><label for="weatherModel" data-i18n="s.weather.model">Forecast model</label>
             <select id="weatherModel" data-bind="weather.model">
               <option value="" data-i18n="s.weather.modelAuto">Automatic (Open-Meteo best match)</option>
               <option value="gfs_seamless">GFS (NOAA)</option>
@@ -676,8 +686,8 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
               <option value="cma_grapes_global">CMA GRAPES</option>
             </select></div>
         </div>
-        <p class="hint" style="margin:8px 0 0" data-i18n="s.weather.modelHint">Apps and models disagree by a degree or two. Only Automatic and GFS supply every value: with another model the UV index, and with some also the chance of rain, may be missing.</p>
-        <p class="hint" style="margin:8px 0 0" data-i18n="s.weather.openMeteoHint">The phone asks Open-Meteo for this location only while a page has a widget that uses the weather (weather, forecast, sun &amp; moon, a clock with its weather line, Custom HTML).</p>
+        <p id="weatherModelHint" class="hint" style="margin:8px 0 0" data-i18n="s.weather.modelHint">Apps and models disagree by a degree or two. Only Automatic and GFS supply every value: with another model the UV index, and with some also the chance of rain, may be missing.</p>
+        <p id="weatherOpenMeteoHint" class="hint" style="margin:8px 0 0" data-i18n="s.weather.openMeteoHint">The phone asks Open-Meteo for this location only while a page has a widget that uses the weather (weather, forecast, sun &amp; moon, a clock with its weather line, Custom HTML).</p>
       </div>
 
       <div class="card" data-area="data">
@@ -3509,6 +3519,43 @@ $('slackTokenRemove').onclick = () => { markRemoving(cfg.slack); cfg.slack.token
 // it when the settings are loaded again. A redraw that shows Remove again (typing a new key, then something else
 // redrawing the form) must not turn an emptied field back into "keep the stored one".
 function markRemoving(section) { Object.defineProperty(section, 'removing', { value: true, writable: true, configurable: true, enumerable: false }); }
+// Caiyun credentials use the same write-only settings contract as the other API keys.
+function renderWeatherSource() {
+  const caiyun = cfg.weather?.provider === 'caiyun';
+  $('weatherProvider').value = caiyun ? 'caiyun' : 'open-meteo';
+  $('weatherCaiyun').hidden = !caiyun;
+  for (const id of ['weatherModelField', 'weatherModelHint', 'weatherOpenMeteoHint']) $(id).hidden = caiyun;
+  let saved = false;
+  for (const field of ['caiyunToken', 'caiyunSecret']) {
+    const hasSaved = !!cfg.weather?.[field + 'Set'] && cfg.weather[field] !== '';
+    $(field).value = typeof cfg.weather?.[field] === 'string' ? cfg.weather[field] : '';
+    $(field).placeholder = hasSaved ? '••••••••' : '';
+    saved ||= hasSaved;
+  }
+  $('caiyunRemove').hidden = !saved;
+}
+for (const field of ['caiyunToken', 'caiyunSecret']) $(field).oninput = () => {
+  if ($(field).value) cfg.weather[field] = $(field).value;
+  else if (cfg.weather.removing) cfg.weather[field] = '';
+  else delete cfg.weather[field];
+  $('caiyunStatus').textContent = '';
+  changed();
+};
+$('caiyunRemove').onclick = () => {
+  markRemoving(cfg.weather);
+  cfg.weather.caiyunToken = cfg.weather.caiyunSecret = '';
+  renderWeatherSource(); changed();
+};
+$('caiyunTest').onclick = async () => {
+  $('caiyunTest').disabled = true;
+  $('caiyunStatus').textContent = '';
+  try {
+    const r = await fetch('/api/weather/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg.weather) });
+    const data = await r.json();
+    $('caiyunStatus').textContent = r.ok && data.current ? `${t('s.weather.caiyun')}: ${Math.round(data.current.temperature_2m)} °C` : (data.error || t('w.weatherUnavailable'));
+  } catch (_) { $('caiyunStatus').textContent = t('w.weatherUnavailable'); }
+  finally { $('caiyunTest').disabled = false; }
+};
 // Ollama: the API key is write-only like the Slack token ("apiKeySet" instead); "Remove" sends an empty one
 function renderOllamaKey() {
   const saved = !!cfg.ollama.apiKeySet && cfg.ollama.apiKey !== '';
@@ -5293,6 +5340,7 @@ function bindForm() {
       if (p === 'adbPath' && val === '') val = null;
       setPath(cfg, p, val);
       if (p === 'libreHardwareMonitorPort') renderLhmSetup();
+      if (p === 'weather.provider') { renderWeatherSource(); $('caiyunStatus').textContent = ''; }
       $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
       if (p === 'charge.method') renderCharge();
       if (p === 'lan.enabled') renderLanStatus();
@@ -5311,6 +5359,7 @@ function bindForm() {
   renderOctoPrint();
   renderSlack();
   renderOllamaKey();
+  renderWeatherSource();
   renderSlackScopes();
   renderClaudeDirs();
   renderBridge();

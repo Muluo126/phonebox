@@ -1247,7 +1247,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "{n} غير مقروء",
       "w.discord.inVoice": "{n} في القناة",
       "w.discord.clear": "مسح",
-      "w.discord.dmCount": "خاص {n}"
+      "w.discord.dmCount": "خاص {n}",
+      "s.weather.provider": "مصدر الطقس",
+      "s.weather.caiyun": "طقس Caiyun",
+      "s.weather.caiyunToken": "رمز Caiyun / مفتاح التطبيق",
+      "s.weather.caiyunSecret": "سر التطبيق (اختياري)",
+      "s.weather.removeCredentials": "حذف بيانات الاعتماد المحفوظة",
+      "s.weather.caiyunHint": "تبقى بيانات الاعتماد على هذا الكمبيوتر. احصل على رمز أو مفتاح وسر تطبيق من Caiyun. تُحوّل إحداثيات البر الرئيسي الصيني تلقائيًا؛ وتظل جودة الهواء من Open-Meteo.",
+      "wx.haze": "ضباب دخاني",
+      "wx.dust": "غبار",
+      "wx.sand": "رمال",
+      "wx.wind": "رياح"
     },
     "catalog": {
       "Swap": "ذاكرة التبديل",

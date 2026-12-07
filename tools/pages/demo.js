@@ -155,7 +155,7 @@
   function publicConfig(c) {
     const options = (w) => w.type === 'command' ? Object.fromEntries(Object.entries(w.options || {}).filter(([k]) => k === 'title' || k === 'interval')) : w.options ?? null;
     return {
-      weather: c.weather, codexBar: c.codexBar, night: c.night, display: c.display,
+      weather: (({ caiyunToken, caiyunSecret, ...weather }) => weather)(c.weather || {}), codexBar: c.codexBar, night: c.night, display: c.display,
       // homePage: the agent sends a device's own home page (Settings › Phones); the demo has no devices, so a config
       // that sets it stands in for one (see device-panel.spec.js)
       homePage: c.homePage ?? null,
@@ -1336,6 +1336,13 @@
     if (path === '/api/refresh' && method === 'POST') return json(emit('refresh'));
     // settings page
     if (path === '/api/catalog') return json(await loadCatalog());
+    if (path === '/api/weather' || path === '/api/weather/test') {
+      // Made-up weather, like the other demo APIs; no submitted key is ever sent to Caiyun.
+      const date = new Date().toISOString().slice(0, 10);
+      return json({ provider: 'caiyun', current: { time: date + 'T12:00', temperature_2m: 23, apparent_temperature: 25, relative_humidity_2m: 78, weather_code: 2, is_day: 1 },
+        hourly: { time: [date + 'T12:00', date + 'T14:00'], temperature_2m: [23, 24], weather_code: [2, 3], precipitation_probability: [10, 40], is_day: [1, 1] },
+        daily: { time: [date], temperature_2m_max: [25], temperature_2m_min: [17], weather_code: [2], precipitation_probability_max: [40], sunrise: [date + 'T06:30'], sunset: [date + 'T17:30'], daylight_duration: [39600] } });
+    }
     if (path === '/api/settings') {
       if (method === 'PUT') {
         // a save over settings that changed since this page loaded them is refused, as by the agent (X-Config-Version)
@@ -1345,11 +1352,20 @@
         if (!c || typeof c !== 'object') return json({ error: 'the settings are not valid JSON' }, 400);
         (c.pages || []).forEach((p, i) => { p.id ||= `page-${i + 1}`; p.title ||= 'Page'; const seen = {}; (p.widgets || []).forEach((w) => { if (!w.id) { const n = (seen[w.type] = (seen[w.type] || 0) + 1); w.id = `${w.type}-${Date.now() % 100000}-${n}`; } }); });
         (c.shortcuts || []).forEach((s, i) => { s.id ||= `shortcut-${i + 1}`; });
+        if (c.weather) {
+          const old = (await config()).weather || {};
+          const sameKey = c.weather.caiyunToken == null || c.weather.caiyunToken === old.caiyunToken;
+          if (c.weather.caiyunToken == null) c.weather.caiyunToken = old.caiyunToken;
+          if (c.weather.caiyunSecret == null && sameKey) c.weather.caiyunSecret = old.caiyunSecret;
+        }
         store.set('pb-demo-config', c);
         store.set('pb-demo-version', cfgVersion() + 1);
         return json({ version: cfgVersion() });
       }
-      return json(await config(), 200, { 'X-Config-Version': String(cfgVersion()) });
+      const settings = await config();
+      settings.weather = { ...settings.weather };
+      for (const field of ['caiyunToken', 'caiyunSecret']) { settings.weather[field + 'Set'] = !!settings.weather[field]; delete settings.weather[field]; }
+      return json(settings, 200, { 'X-Config-Version': String(cfgVersion()) });
     }
     if (path === '/api/info') return json({ version: VERSION, os: window.__demoOs || 'windows', sensors: { lhm: 'connected' }, configPath: 'browser storage (demo)', logPath: '—', adb: 'demo', connected: true, devices: ['DEMO0001'], appMissing: [], usbProblem: null, webviewProblem: null });
     // Pairing over Wi-Fi: a placeholder pattern instead of real QR codes (the demo has no agent to pair with)

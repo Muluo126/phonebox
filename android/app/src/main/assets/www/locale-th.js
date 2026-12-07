@@ -1247,7 +1247,17 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.unread": "ยังไม่อ่าน {n}",
       "w.discord.inVoice": "ในช่อง {n} คน",
       "w.discord.clear": "ล้าง",
-      "w.discord.dmCount": "DM {n}"
+      "w.discord.dmCount": "DM {n}",
+      "s.weather.provider": "แหล่งข้อมูลสภาพอากาศ",
+      "s.weather.caiyun": "สภาพอากาศ Caiyun",
+      "s.weather.caiyunToken": "โทเค็น / คีย์แอป Caiyun",
+      "s.weather.caiyunSecret": "ความลับแอป (ไม่บังคับ)",
+      "s.weather.removeCredentials": "ลบข้อมูลรับรองที่บันทึกไว้",
+      "s.weather.caiyunHint": "ข้อมูลรับรองจะอยู่ในคอมพิวเตอร์เครื่องนี้ รับโทเค็นหรือคีย์และความลับแอปจาก Caiyun พิกัดจีนแผ่นดินใหญ่จะแปลงโดยอัตโนมัติ ส่วนคุณภาพอากาศยังใช้ Open-Meteo",
+      "wx.haze": "หมอกควัน",
+      "wx.dust": "ฝุ่น",
+      "wx.sand": "ทราย",
+      "wx.wind": "ลมแรง"
     },
     "catalog": {
       "Swap": "สวอป",

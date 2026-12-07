@@ -454,7 +454,7 @@ section.
   *Takes a number from a Custom HTML page or a script* and give the lowest and highest number and the step. See
   [Numbers for a shortcut](#numbers-for-a-shortcut).
 - **Webhooks**: the webhook key, copy-paste examples, test buttons and the values pushed so far.
-- **General**: weather location search, the temperature unit (°C or °F) and the forecast model; calendars (ICS links from Google, Outlook or iCloud), Home Assistant, OBS, [MQTT](MQTT.md), [Bambu Lab printers](BAMBU.md), [Klipper printers](KLIPPER.md) and [OctoPrint printers](OCTOPRINT.md)
+- **General**: weather location search, the temperature unit (°C or °F) and the weather source; calendars (ICS links from Google, Outlook or iCloud), Home Assistant, OBS, [MQTT](MQTT.md), [Bambu Lab printers](BAMBU.md), [Klipper printers](KLIPPER.md) and [OctoPrint printers](OCTOPRINT.md)
   connections; night mode, with an optional flashlight icon on the night screen (the phone's flash, or a white screen when
   it has none; a tap, the chosen 1, 5 or 15 minutes, or leaving the app turns it off); theme and accent colour, orientation (landscape, portrait or follow the phone; how a page looks upright is set in **Pages**), clock seconds,
   vibration, the message when a session finishes and how long it stays (3 to 30 seconds, or until tapped), volume-key paging and the phone's sensors (brightness that follows the room, the night screen when the
@@ -477,6 +477,14 @@ section.
   The widget's own **Show the file name** option (off by default) puts each photo's file name, without its folder or
   extension (Immich: the original file name), in one line at the bottom of the photo.
 - **Advanced**: the raw JSON.
+
+Weather defaults to Open-Meteo, where you can choose the forecast model. For Caiyun, select **Caiyun Weather** in
+**Widgets & data › Weather** and enter your own v2.6 Token, or App Key and optional App Secret from the
+[Caiyun developer platform](https://platform.caiyunapp.com/). Use **Test** to check the selected coordinates and
+credentials, then **Save**. Credentials are write-only and stay on the computer; an unrelated settings save keeps them.
+The phone asks the agent for Caiyun data, so the computer needs internet access. Multiple phones share a 14-minute
+cache. City search uses WGS84; coordinates in mainland China are converted for Caiyun's GCJ-02 API. The air-quality
+widget still uses Open-Meteo, and a UV grade from Caiyun is not treated as a numeric UV index. Update both the agent and Android app so the phone has the new source support too.
 
 Settings live in `%APPDATA%\PhoneBox\config.json` (Linux: `~/.config/PhoneBox`, macOS: `~/Library/Application Support/PhoneBox`);
 the phone picks up changes within a few seconds.
