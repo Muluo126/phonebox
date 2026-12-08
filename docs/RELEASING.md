@@ -9,15 +9,23 @@
    an explicit value must match it. Releases default to drafts for review. `scripts/release.ps1` derives the target
    repository from `origin` and supplies the source version. The helper defaults to a draft; use `-Publish` explicitly to publish.
 
-For a manually controlled release, the source commit can include `[skip ci]` to suppress push-triggered build and
-Pages runs. Manually dispatching **release** still runs its complete reusable checks. Version, tag availability and
-the six required signing secrets are checked before those longer checks begin. An existing tag is allowed only when
+Release requires the latest push-triggered or manually dispatched **build** run for the exact release commit SHA
+to have completed successfully in this repository. It reads that run's result rather than invoking `build.yml`
+again. A pull-request check (including its temporary merge commit), another commit's build, or another repository's
+run cannot satisfy this gate. A newer queued, running, failed, cancelled or skipped build blocks release even if an
+older run succeeded. The job prints the relevant workflow/run link and stops without waiting or starting builds.
+Finish or fix the build first, then start a new release run. If a commit used `[skip ci]`, manually run **build**
+on that commit before releasing. GitHub API failures also stop release; there is no bypass input.
+
+Version, tag availability and the six required signing secrets are checked before the existing build result is
+accepted. An existing tag is allowed only when
 it resolves to the exact commit being built and has no draft or published release. A tag at another commit is never
 moved: bump the source version (and Android versionCode) instead. In this fork, `v0.10.15` already points to an older
 commit; publishing these changes requires a new version. Re-running an existing release never overwrites its assets.
 
-The release workflow reuses the build checks, then tests and smoke-runs the agent on native Windows x64/ARM64,
-Linux x64/ARM64, and macOS ARM64/Intel runners. It builds the signed APK, signs the macOS agent with PhoneBox's own certificate, creates
+The release workflow reuses the successful build result, then builds and smoke-runs the agent on native Windows x64/ARM64,
+Linux x64/ARM64, and macOS ARM64/Intel runners (subject to the explicit macOS ARM64 omission below). It builds the signed APKs,
+signs the macOS agent with PhoneBox's own certificate, creates
 provenance attestations and SHA-256 checksums, and publishes the release notes from the changelog.
 The reusable artifact contract also checks the real upload/download boundary with transfer fixtures: exact release
 filenames and hashes, exclusion of debug intermediates, and the actual demo's Pages tar format. It never publishes
