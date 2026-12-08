@@ -100,8 +100,9 @@ acquire runners. The Agent CI publishes and smoke-tests `osx-x64` natively. Rele
 Intel runners for their matching artifacts; an ARM64 runner capacity failure must be retried when capacity returns,
 not treated as a successful ARM64 test.
 
-If hosted ARM64 capacity prevents a release, explicitly set the dispatch input `skip_macos_arm64=true`
-(or use `scripts/release.ps1 -SkipMacosArm64`). This omits only the macOS ARM64 matrix entry and its ZIP/DMG,
+Releases default to `skip_macos_arm64=true` in both the dispatch form and `scripts/release.ps1`, avoiding the
+constrained hosted ARM64 queue. To include native Apple Silicon artifacts, uncheck that input or use
+`scripts/release.ps1 -SkipMacosArm64:$false`. Skipping omits only the macOS ARM64 matrix entry and its ZIP/DMG,
 adjusts the exact artifact counts, and adds a platform availability notice to the release notes. All remaining
 checks, native smoke tests, signing, checksums and provenance remain required. Existing Apple Silicon native
 installations do not receive an Intel replacement from the updater.

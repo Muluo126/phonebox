@@ -24,7 +24,7 @@ on:
       skip_macos_arm64:
         description: Omit native Apple Silicon artifacts when hosted ARM64 capacity is unavailable
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read

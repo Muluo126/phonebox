@@ -1,5 +1,5 @@
 <# Dispatch the gated GitHub Actions release workflow for the current main commit. #>
-param([switch]$Draft, [switch]$Publish, [switch]$SkipMacosArm64)
+param([switch]$Draft, [switch]$Publish, [switch]$SkipMacosArm64 = $true)
 $ErrorActionPreference = 'Stop'
 if ($Draft -and $Publish) { throw 'Choose either -Draft or -Publish' }
 $root = Split-Path $PSScriptRoot
