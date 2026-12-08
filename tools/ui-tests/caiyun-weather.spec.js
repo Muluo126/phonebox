@@ -13,6 +13,8 @@ async function seed(page, weather, widgets = [{ id: 'wx', type: 'weather', x: 0,
 test('Caiyun settings save credentials write-only, retain them on unrelated saves and allow removal', async ({ page }) => {
   await seed(page, {});
   await page.goto('/settings/#s/data/weather');
+  // Static fields exist before load() attaches their handlers; wait for the saved settings baseline.
+  await page.waitForFunction(() => saved !== '');
   await expect(page.locator('#weatherProvider')).toHaveValue('open-meteo');
   await expect(page.locator('#weatherCaiyun')).toBeHidden();
   await page.locator('#weatherProvider').selectOption('caiyun');

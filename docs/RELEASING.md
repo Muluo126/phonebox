@@ -77,6 +77,14 @@ native machines. Separate CI proof, downloaded-binary checks and physical-device
 `scripts/build.ps1` is a local packaging helper. `scripts/release.ps1` dispatches the gated GitHub release workflow.
 This release process does not submit packages to external registries automatically.
 
+## Upstream synchronization without a release
+
+The fork source currently stays at 0.10.16 while incorporating upstream changes through 0.10.19.
+Those changes are recorded under Unreleased; this does not replace the published 0.10.16 assets or move its tag.
+Before publishing another fork build, select a new source version and increasing Android versionCode together.
+The Scoop bucket and `ersinkoc.PhoneBox` WinGet manifests describe upstream releases: keep their upstream URLs
+and upstream asset checksums together. Fork releases do not regenerate those manifests.
+
 ## Fork Android artifacts and updates
 
 Routine macOS Agent and iOS Simulator CI use `macos-15-intel` because hosted ARM64 jobs repeatedly failed to
