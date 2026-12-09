@@ -4,6 +4,7 @@ const { test, expect } = require('@playwright/test');
 // General, so an update used to go unnoticed. The button runs the same update as the card's "Update now".
 async function open(page, status, installed = true) {
   await page.goto('/settings/#shortcuts');
+  await page.waitForFunction(() => saved !== '');
   await expect(page.locator('#save')).toBeVisible();
   await page.evaluate(([st, installed]) => {
     const original = window.fetch;
@@ -41,6 +42,7 @@ test('an update shows in the header on every section, and the button installs it
 test('the header button waits for unsaved changes, since the agent restarts', async ({ page }) => {
   const top = await open(page, status({ agentUpdate: true }));
   await page.goto('/settings/#general');
+  await page.waitForFunction(() => saved !== '');
   const theme = page.locator('[data-bind="display.theme"]');
   await theme.selectOption((await theme.inputValue()) === 'graphite' ? 'warm' : 'graphite');
   await expect(page.locator('#save')).toBeEnabled();

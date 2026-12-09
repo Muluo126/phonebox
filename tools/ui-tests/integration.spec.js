@@ -232,6 +232,7 @@ test('stack editor changes child options, enabled state and ordering', async ({ 
   await page.setViewportSize({ width: 1280, height: 860 });
   await layout(page, [widget('stack', { widgets: [{ type: 'clock' }, { type: 'weather' }] })]);
   await page.goto('/settings/');
+  await page.waitForFunction(() => saved !== '');
   await page.locator('#canvas [title="Smart Stack"]').click();
   await expect(page.locator('.stack-row')).toHaveCount(2);
   await page.locator('.stack-row').first().getByTitle('Move down').click();
@@ -387,6 +388,7 @@ test('settings Display Time format select saves false, true and auto', async ({ 
   await page.setViewportSize({ width: 1280, height: 860 });
   await layout(page, [widget('clock')], { display: { idleReturnSec: 0, hour12: 'auto' } });
   await page.goto('/settings/#general');
+  await page.waitForFunction(() => saved !== '');
   const sel = page.locator('[data-bind="display.hour12"]');
   await expect(sel).toBeVisible();
   await expect(sel).toHaveValue('auto');
@@ -416,6 +418,7 @@ test('settings Display Time format select saves false, true and auto', async ({ 
 test('a freshly loaded settings page has nothing to save, and Revert gets back to that', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/settings/#general');
+  await page.waitForFunction(() => saved !== '');
   // the Advanced JSON box is empty in the markup and filled by the changed() at the end of load(): from here on the
   // config is rendered, the form handlers are bound and the baseline is taken (both buttons start disabled anyway)
   await expect(page.locator('#json')).toHaveValue(/"pages"/);
@@ -434,6 +437,7 @@ test('multi option preserves saved unlisted quota provider IDs when toggling cho
   await page.setViewportSize({ width: 1280, height: 860 });
   await layout(page, [widget('quotas', { providers: ['claude', 'alibaba'] })]);
   await page.goto('/settings/');
+  await page.waitForFunction(() => saved !== '');
   await page.locator('#canvas [title="AI quotas"]').click();
   // the provider choice itself, not "Show Codex's latest local session" (#1247)
   const codexCheckbox = page.locator('#inspector label.check', { hasText: /^\s*Codex\s*$/ }).locator('input[type="checkbox"]');
@@ -452,6 +456,7 @@ test('multi option preserves saved unlisted quota provider IDs when toggling cho
 test('Apply JSON fills defaults for a partial config instead of breaking the editor', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/settings/#general');
+  await page.waitForFunction(() => saved !== '');
   // move away from the defaults first, so the checks below prove Apply JSON put them back
   await page.locator('input[data-bind="night.brightness"]').fill('0.1');
   await expect(page.locator('#nbv')).toHaveText('10%');
@@ -474,6 +479,7 @@ test('Apply JSON fills defaults for a partial config instead of breaking the edi
 test('Apply JSON gives pasted widgets a valid grid position', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/settings/#advanced');
+  await page.waitForFunction(() => saved !== '');
   await page.locator('#json').fill('{"pages": [{"id": "p", "title": "P", "widgets": [{"id": "w1", "type": "clock"}]}]}');
   await page.locator('#applyJson').click();
   await expect(page.locator('#jsonErr')).toHaveText('');

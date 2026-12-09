@@ -118,5 +118,5 @@ Embedded builds require manual upgrades using the matching embedded APK. The age
 and provenance. `contract-*` workflow artifacts are transfer-test fixtures and must never be installed.
 
 New installs and new agent configurations use `Muluo126/phonebox` as their release source. Existing configurations
-keep their explicit `updates.repo`: change Settings → Updates to `Muluo126/phonebox` if it still names the upstream.
+keep their explicit `updates.repo`: edit **Update repository** in Settings → Updates and save it as `Muluo126/phonebox` if it still names the upstream.
 Android signature checks remain in place; upstream-signed apps cannot be replaced by a differently signed fork APK.

@@ -282,6 +282,7 @@ test('both settings language selectors stay in sync and Revert restores the save
     localStorage.setItem('pb-demo-config', JSON.stringify(config));
   });
   await page.goto('/settings/#general');
+  await page.waitForFunction(() => saved !== '');
   await expect(page.locator('#langSel')).toHaveValue('en');
   await page.locator('#displayLangSel').selectOption('tr');
   await expect(page.locator('#langSel')).toHaveValue('tr');
@@ -317,6 +318,7 @@ test('a widget title typed in Turkish uses Turkish capitals', async ({ page }) =
 
 test('the saved Japanese preference reaches the settings and the phone panel', async ({ page }) => {
   await page.goto('/settings/#general');
+  await page.waitForFunction(() => saved !== '');
   await expect(page.locator('#save')).toBeDisabled();
   await page.locator('#langSel').selectOption('ja');
   await expect(page.locator('#save')).toHaveText('保存');
@@ -382,6 +384,7 @@ test('Arabic reads right to left without moving saved widget coordinates', async
 test('Arabic settings wraps a long adb path and localizes the appearance defaults', async ({ page }) => {
   await page.setViewportSize({ width: 1120, height: 780 });
   await page.goto('/settings/#general');
+  await page.waitForFunction(() => saved !== '');
   await page.locator('#langSel').selectOption('ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('#appearanceSettings output').first()).toHaveText('تلقائي');
@@ -583,6 +586,7 @@ test('the Arabic template dialog inserts the saved page title literally', async 
     }));
   }, title);
   await page.goto('/settings/#pages');
+  await page.waitForFunction(() => saved !== '');
   await expect(page.locator('#peHead input[type="text"]').nth(1)).toHaveValue(title);
   await page.locator('#peHead').getByRole('button', { name: 'استبدال بقالب…' }).click();
   await expect(page.locator('#modalBody h3')).toHaveText(`استبدال عناصر صفحة «${title}»`);
@@ -590,6 +594,7 @@ test('the Arabic template dialog inserts the saved page title literally', async 
 
 test('the shortcut delete button is localized in Arabic without changing its English label', async ({ page }) => {
   await page.goto('/settings/#shortcuts');
+  await page.waitForFunction(() => saved !== '');
   await page.locator('#deck .key:not(.add)').first().click();
   const deleteButton = page.locator('#editor button.danger');
   await expect(deleteButton).toHaveAccessibleName('Delete');

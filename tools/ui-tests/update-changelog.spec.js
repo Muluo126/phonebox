@@ -4,6 +4,7 @@ const { test, expect } = require('@playwright/test');
 // The notes come from the internet, so the dialog builds them from text nodes; only https links become links.
 async function open(page, answer) {
   await page.goto('/settings/#general');
+  await page.waitForFunction(() => saved !== '');
   await expect(page.locator('#save')).toBeVisible();
   if (answer) {
     await page.evaluate((answer) => {
