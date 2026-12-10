@@ -9,6 +9,12 @@
    an explicit value must match it. Releases default to drafts for review. `scripts/release.ps1` derives the target
    repository from `origin` and supplies the source version. The helper defaults to a draft; use `-Publish` explicitly to publish.
 
+For unattended releases after a reviewed merge, include `[auto-release]` in the main commit message and run
+**build** for that commit. **publish after build** receives GitHub's successful completion event and dispatches
+**release** with `draft=false`, using the source version and the existing macOS ARM64 omission preference.
+It does not poll or wait. Only trusted push/manual builds of current main qualify; an advanced main or an existing
+release is left alone. A failed build does not publish. The normal exact-commit release gate remains required.
+
 Release requires the latest push-triggered or manually dispatched **build** run for the exact release commit SHA
 to have completed successfully in this repository. It reads that run's result rather than invoking `build.yml`
 again. A pull-request check (including its temporary merge commit), another commit's build, or another repository's

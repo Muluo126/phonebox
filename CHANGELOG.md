@@ -2,10 +2,14 @@
 
 ## Unreleased
 
+## 0.11.0 — 2026-12-09
+
+- **Custom fonts (#1405, #1495, [enesoglu](https://github.com/enesoglu))**: upload a TTF, OTF or WOFF2 file up to 4 MB
+  in **Settings › Appearance**, or choose a font installed on the computer, and use it at the panel, page or widget level.
+
 - Huawei P9 (hi3650, Android 8 and earlier): use software WebView drawing to bypass the GPU frame submission path seen in an overnight ANR. Keep other devices and the embedded engine unchanged.
 
 - Updates: expose the saved GitHub release repository in Settings, use the fork as the UI fallback, and keep explicitly configured sources.
-
 - **Task board** widget (Web & data) and an **a Trello card is due** rule: the open Trello cards assigned to you by due
   date, overdue in red and today's in the accent colour, with their board, list and labels; optionally only some
   boards, done cards and cards without a due date. Read-only, with an API key and a read-only token kept write-only in
@@ -23,6 +27,7 @@
   quiet connection no longer fills the graph.
 - **macOS: lighter system readings (#1428, #1432, [oa1mgo](https://github.com/oa1mgo))**: GPU, memory, swap and network
   counters are read in-process instead of starting `ioreg`, `vm_stat` and `sysctl`.
+- **macOS swap (#1506)**: read swap usage correctly when macOS reports fractional values with a decimal comma.
 - **Antigravity discovery backs off (#1428, #1436, [oa1mgo](https://github.com/oa1mgo))**: while Antigravity isn't
   installed, the quota card looks for it every 5 minutes instead of every 30 s; a refresh still looks at once.
 - **Microphone icon in the widget picker (#1449, [metergames](https://github.com/metergames))**: the Microphone widget
@@ -48,6 +53,13 @@
   `nvidia-smi` runs only while a panel is reading and an enabled page shows GPU data. On Linux it also lets a laptop's
   discrete GPU sleep where the kernel's runtime power management is on: after ten seconds at 0 % it stops asking, and while the GPU sleeps the panel shows it at 0 %
   without waking it.
+- **WorkBuddy sessions (#1396, #1397, #1502)**: show the chat's own title when title sharing is enabled, mark finished
+  chats complete in Session Monitor, and keep chat titles out of new approval log entries while sharing is off.
+- **Now Playing artwork (#1484)**: choose whether to fit the full album cover in the widget.
+- **Session completion vibration (#1476)**: choose the vibration used by the Android app when an AI session finishes.
+- **Settings Revert (#1433)**: restore the previous image when discarding a replacement or removal.
+- **USB device discovery (#1428, #1441)**: listen for ADB device changes instead of polling continuously.
+- **Configuration reads (#1428, #1440)**: cache file metadata checks for frequently accessed settings.
 
 ## 0.10.20 — 2026-12-08
 
