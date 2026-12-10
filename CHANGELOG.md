@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Huawei P9 (hi3650, Android 8 and earlier): use software WebView drawing to bypass the GPU frame submission path seen in an overnight ANR. Keep other devices and the embedded engine unchanged.
+
 - Updates: expose the saved GitHub release repository in Settings, use the fork as the UI fallback, and keep explicitly configured sources.
 
 - **Task board** widget (Web & data) and an **a Trello card is due** rule: the open Trello cards assigned to you by due

@@ -493,7 +493,8 @@ class MainActivity : Activity(), SensorEventListener {
     /** Builds the panel's WebView: its settings, the asset loader/proxy client, and the recovery from a dead renderer. */
     @SuppressLint("SetJavaScriptEnabled")
     private fun createPanelWebView(): WebView? {
-        val panel = try { WebView(this) } catch (e: Exception) {
+        val software = PanelRendering.software(Build.MANUFACTURER, Build.HARDWARE, Build.VERSION.SDK_INT)
+        val panel = try { PanelWebView(this, software) } catch (e: Exception) {
             // Some Android 5.1 vendor systems cannot start any WebView update ("Invalid reflection", #385): say so
             // instead of crashing at every launch.
             Log.e("PhoneBox", "WebView failed to start", e)
@@ -864,7 +865,11 @@ class MainActivity : Activity(), SensorEventListener {
     /** #1291: the main thread has run nothing for [silentMs]: log its stack, the JavaBridge thread's and the descriptors. */
     private fun logStall(silentMs: Long) {
         try {
-            Log.w("PhoneBox", "main thread silent for ${silentMs / 1000} s\n" + MainThreadWatchdog.stack(Looper.getMainLooper().thread))
+            val mainStack = MainThreadWatchdog.stack(Looper.getMainLooper().thread)
+            val report = "${java.util.Date()} version=${BuildConfig.VERSION_NAME} main thread silent for ${silentMs / 1000} s\n$mainStack"
+            // Logcat can wrap before an overnight stall is inspected. Keep only the last report in app-private storage.
+            java.io.File(filesDir, "panel-last-stall.txt").writeText(report)
+            Log.w("PhoneBox", report)
             Thread.getAllStackTraces().keys.filter { it.name.startsWith("JavaBridge") }
                 .forEach { Log.w("PhoneBox", "page bridge: " + MainThreadWatchdog.stack(it)) }
             Log.w("PhoneBox", "open file descriptors: ${FdCensus.summary(FdCensus.take())}")
@@ -881,6 +886,8 @@ class MainActivity : Activity(), SensorEventListener {
                     Log.i("PhoneBox", "previous run ended: reason ${it.reason}, ${it.description ?: "no description"}")
                 }
             }
+            val lastStall = java.io.File(filesDir, "panel-last-stall.txt")
+            if (lastStall.isFile) Log.w("PhoneBox", "previous main-thread stall: " + lastStall.readText().take(12_000))
             val saved = panelPreferences.getString(FD_CENSUS_KEY, null) ?: return
             val at = saved.substringBefore(' ').toLongOrNull()
             Log.i("PhoneBox", "last descriptor count${at?.let { " (" + java.util.Date(it) + ")" } ?: ""}: ${saved.substringAfter(' ')}")

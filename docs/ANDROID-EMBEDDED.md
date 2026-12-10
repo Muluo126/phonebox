@@ -58,3 +58,18 @@ Local validation on 2026-12-06: both debug variants assembled; each passed 58 JV
 checks and Windows build-staging checks passed. The connected vivo Y51t L reports Android 5.1.1/API 22 and ARMv7.
 Both USB install attempts returned `INSTALL_FAILED_CANCELLED_BY_USER`; no embedded-engine launch or live-data test
 has completed. The APK was copied to `/sdcard/Download/PhoneBox-0.10.13-gecko128.apk` for manual installation.
+
+## Huawei P9 system-engine drawing compatibility
+
+The system-engine build uses a software layer on Huawei `hi3650` devices on Android API 21–27.
+An EVA-AL10 overnight ANR on Android 8 / WebView 138 showed the UI thread blocked in
+`ExternalBeginFrameSourceAndroid.doFrame`, with RenderThread and Chrome_InProcGpuThread also waiting.
+Software drawing bypasses that WebView GPU path; other hardware, newer Android and the embedded engine keep
+normal rendering. The first canvas type is logged as `panel canvas: software; layer=1` for verification.
+This trades GPU features and some rendering performance for compatibility on the affected hardware.
+
+The first frame after the change, midnight and 00:15 clock updates, night/page transitions and renderer recovery
+are checked separately from long-duration reliability. A short stress run does not prove an overnight hang cured.
+The latest native main-thread stall time and stack are kept in the app-private `panel-last-stall.txt`, and logged
+on the next start, so a later overnight failure can be investigated after logcat wraps. No pairing keys or page
+contents are included. Installing a matching signed APK with `adb install -r` retains app data.

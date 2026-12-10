@@ -1,8 +1,12 @@
 package net.oxog.phonebox.deskpanel
 
+import android.view.View
+import android.os.Build
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
+import org.junit.Assert.assertEquals
+import org.robolectric.util.ReflectionHelpers
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -19,6 +23,27 @@ class MainActivityRendererRecoveryTest {
     private class GoneDetail : RenderProcessGoneDetail() {
         override fun didCrash(): Boolean = true
         override fun rendererPriorityAtExit(): Int = 0
+    }
+
+    @Test
+    @Config(sdk = [26])
+    fun legacyHuaweiDrawsInSoftwareIncludingAfterRendererRecovery() {
+        val manufacturer = Build.MANUFACTURER
+        val hardware = Build.HARDWARE
+        ReflectionHelpers.setStaticField(Build::class.java, "MANUFACTURER", "HUAWEI")
+        ReflectionHelpers.setStaticField(Build::class.java, "HARDWARE", "hi3650")
+        val controller = Robolectric.buildActivity(MainActivity::class.java).create()
+        try {
+            val content = controller.get().findViewById<ViewGroup>(android.R.id.content)
+            val first = content.getChildAt(0) as WebView
+            assertEquals(View.LAYER_TYPE_SOFTWARE, first.layerType)
+            assertTrue(first.webViewClient.onRenderProcessGone(first, GoneDetail()))
+            assertEquals(View.LAYER_TYPE_SOFTWARE, (content.getChildAt(0) as WebView).layerType)
+        } finally {
+            controller.destroy()
+            ReflectionHelpers.setStaticField(Build::class.java, "MANUFACTURER", manufacturer)
+            ReflectionHelpers.setStaticField(Build::class.java, "HARDWARE", hardware)
+        }
     }
 
     @Test
