@@ -12,10 +12,19 @@ namespace PhoneBox.Agent;
 public sealed class MediaMonitor : BackgroundService
 {
     private readonly ILogger<MediaMonitor> log;
+    private readonly ConfigStore? _config;
     private readonly MacMediaStream _macMedia;
     private const int MaxArtBytes = 5 * 1024 * 1024;
     private static readonly TimeSpan ArtDeadline = TimeSpan.FromSeconds(5);
     private static readonly HttpClient Http = CreatePublicHttpClient();
+    // A user can trust one origin. A redirect from it must not inherit that trust.
+    private static readonly HttpClient TrustedArtHttp = new(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        UseProxy = false,
+        ConnectTimeout = TimeSpan.FromSeconds(4),
+    });
     private readonly SemaphoreSlim _pollGate = new(1, 1);
     /// <summary>What the phone sees and, on Linux, the player it came from, published together: a control reads both
     /// from one value, so it can't pair one player's snapshot with another player that a poll just switched to.</summary>
@@ -23,6 +32,10 @@ public sealed class MediaMonitor : BackgroundService
     private volatile Shown? _shown;
     private MediaSnapshot? _snap => _shown?.Snap;
     private string _artUrl = "";
+    private bool _trustedArt;
+    /// <summary>A trusted server's artwork that failed is asked for again from then on (TickCount64), with a growing wait; 0 when none failed.</summary>
+    private long _artRetryAt;
+    private long _artBackoff;
     private int _artId;
     private bool _warned;
     private volatile bool _macSystemMedia;
@@ -74,11 +87,12 @@ public sealed class MediaMonitor : BackgroundService
     internal const long FreshForMs = 2_000;
     private readonly SemaphoreSlim _wake = new(0, 1);
 
-    public MediaMonitor(ILogger<MediaMonitor> log) : this(log, null) { }
+    public MediaMonitor(ILogger<MediaMonitor> log, ConfigStore? config = null) : this(log, null, config) { }
 
-    internal MediaMonitor(ILogger<MediaMonitor> log, MacMediaStream? macMedia)
+    internal MediaMonitor(ILogger<MediaMonitor> log, MacMediaStream? macMedia, ConfigStore? config = null)
     {
         this.log = log;
+        _config = config;
         _macMedia = macMedia ?? new MacMediaStream(log);
         _macMedia.Updated += Wake;
     }
@@ -148,7 +162,7 @@ public sealed class MediaMonitor : BackgroundService
             var sampledAt = OperatingSystem.IsMacOS() && _macSystemMedia && LastSampleTicks != 0 ? LastSampleTicks : System.Diagnostics.Stopwatch.GetTimestamp();
             // the controls follow the player whose snapshot the phone sees, so they change over together (not while the
             // new player's artwork is still loading)
-            if (snap is null) { _shown = null; Art = null; _macArtKey = ""; _macArtEncoded = ""; _macPositionKey = ""; _artUrl = ""; return; }
+            if (snap is null) { _shown = null; Art = null; _macArtKey = ""; _macArtEncoded = ""; _macPositionKey = ""; _artUrl = ""; _artRetryAt = 0; _artBackoff = 0; return; }
             if (_macSystemMedia)
             {
                 _shown = new(snap with { ArtId = Art is null ? 0 : _artId, SampledAt = sampledAt }, null);
@@ -156,10 +170,22 @@ public sealed class MediaMonitor : BackgroundService
             }
             if (_macArtKey.Length > 0) { _macArtKey = ""; _macArtEncoded = ""; _artUrl = "\0"; }
             var artKey = ArtKey(art);
-            if (artKey != _artUrl)
+            var trusted = OperatingSystem.IsLinux() && IsTrustedArtOrigin(art, _config?.Get().MediaArtworkOrigin);
+            // a local server's artwork that could not be read (the server was restarting) is tried again after a wait
+            // that grows to five minutes; a picture that was read is kept, and public artwork is not asked for again
+            var retry = _artRetryAt != 0 && Environment.TickCount64 >= _artRetryAt;
+            if (artKey != _artUrl || trusted != _trustedArt || retry)
             {
+                if (artKey != _artUrl || trusted != _trustedArt) { _artRetryAt = 0; _artBackoff = 0; }
                 _artUrl = artKey;
-                var loaded = await LoadArt(art);
+                _trustedArt = trusted;
+                var loaded = await LoadArt(art, trusted);
+                if (loaded is null && trusted && !string.IsNullOrEmpty(art))
+                {
+                    _artBackoff = Math.Min(300_000, _artBackoff == 0 ? 10_000 : _artBackoff * 2);
+                    _artRetryAt = Environment.TickCount64 + _artBackoff;
+                }
+                else { _artRetryAt = 0; _artBackoff = 0; }
                 if (loaded is null) Art = null;
                 else if (Art is null || Art.Mime != loaded.Mime || !Art.Bytes.AsSpan().SequenceEqual(loaded.Bytes)) { Art = loaded; _artId++; }
             }
@@ -936,7 +962,12 @@ public sealed class MediaMonitor : BackgroundService
         return HasAllowedArtExtension(path) && File.Exists(path) ? path : null;
     }
 
-    private async Task<AlbumArt?> LoadArt(string url)
+    internal static bool IsTrustedArtOrigin(string url, string? origin) =>
+        origin is not null && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && uri.Scheme is "http" or "https" && uri.UserInfo.Length == 0
+        && string.Equals(uri.GetLeftPart(UriPartial.Authority), origin, StringComparison.OrdinalIgnoreCase);
+
+    private async Task<AlbumArt?> LoadArt(string url, bool trusted)
     {
         try
         {
@@ -952,7 +983,7 @@ public sealed class MediaMonitor : BackgroundService
                 return DecodeDataArt(url);
             if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
             {
-                var bytes = await DownloadArt(Http, url, ArtDeadline);
+                var bytes = await DownloadArt(trusted ? TrustedArtHttp : Http, url, ArtDeadline);
                 return bytes is not null && SniffImageMime(bytes) is { } mime ? new AlbumArt(bytes, mime) : null;
             }
         }
