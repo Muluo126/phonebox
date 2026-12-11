@@ -552,6 +552,9 @@ app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck
         return Results.BadRequest(new { error = siteError });
     if (JellyfinConfig.Invalid(proposed?.Jellyfin, current.Jellyfin) is { } jellyfinError)
         return Results.BadRequest(new { error = jellyfinError });
+    if (proposed?.MediaArtworkOrigin is { } artOrigin && !string.IsNullOrWhiteSpace(artOrigin)
+        && ConfigStore.NormalizeMediaArtworkOrigin(artOrigin) is null)
+        return Results.BadRequest(new { error = "Enter an HTTP(S) artwork server origin with only a scheme, host and optional port." });
     if (ComputerTimeConfig.Invalid(proposed?.ComputerTime) is { } timeError)
         return Results.BadRequest(new { error = timeError });
     if (proposed?.Steam is { } steam)
