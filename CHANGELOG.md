@@ -20,6 +20,9 @@
   overview offers **Phone music** where there is no Mac phone bridge, to turn on the phone's own music in Now playing.
   A new **Source** option on Now playing picks Auto (computer first), Auto (phone first), Phone only or Computer only,
   and a tap on the computer | phone switch is kept per widget. The phone's song still stays on the phone.
+- **Discord current channel background (#1468, [RawreeUX](https://github.com/RawreeUX))**: a **Discord bar background**
+  option keeps Discord blue by default, or uses the theme's tile or a custom colour, both following the tile fill; on
+  the theme's tile the buttons take the theme's colours. A tall channel bar shows members' names next to their avatars.
 - **Optional second tap for high-risk Allow (#1473, [claudiotassis](https://github.com/claudiotassis))**: a new switch,
   **Confirm high-risk Allow with a second tap** in Settings › General › AI coding agent permission prompts, on by
   default. Turned off, a high-risk Allow, Always allow or approve option takes one tap; the high-risk banner and the

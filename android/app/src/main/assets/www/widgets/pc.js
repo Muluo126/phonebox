@@ -834,6 +834,20 @@ const dcTake = (page, shown) => {
 W['discord-bar'] = {
   needs: ['tick', 'fast'],
   create(box, { o, page, reflow }) {
+    const renderBackground = () => {
+      const mode = o.backgroundMode;
+      if (mode === 'custom' || mode === 'theme') box.dataset.discordBarBackground = mode;
+      else delete box.dataset.discordBarBackground;
+      if (mode === 'custom') {
+        const colour = typeof o.backgroundColor === 'string' && /^#[0-9a-f]{6}$/i.test(o.backgroundColor)
+          ? o.backgroundColor : '#20232b';
+        const rgb = colour.slice(1).match(/../g).map(hex => parseInt(hex, 16)).join(', ');
+        box.style.setProperty('--discord-bar-bg-rgb', rgb);
+      } else {
+        box.style.removeProperty('--discord-bar-bg-rgb');
+      }
+    };
+    renderBackground();
     const callButtons = o.callButtons === true;
     let data = null, lastKey = '', busy = null;
     let share = null, shareBusy = false, shareWaiting = false, shareNext = 0;
@@ -883,6 +897,7 @@ W['discord-bar'] = {
       box.replaceChildren(controls);
     };
     const render = (force = false) => {
+      renderBackground();
       const s = data?.snapshot;
       if (!s?.channelId || !data.enabled || !s.connected) {
         if (canHide) {
