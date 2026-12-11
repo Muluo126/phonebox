@@ -333,7 +333,10 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   title, artist, album, position and cover picture of the song another app is playing on the phone (Android's media
   sessions, which needs Notification access to PhoneBox) and shows it in the panel's Now playing widget when the computer
   plays nothing, or also while the computer plays when the widget's **Source** is **Auto (phone first)** or **Phone
-  only**; its buttons then control that app on the phone. The song stays on the phone: it is not sent to the computer,
+  only**. With either Auto source, a computer | phone switch on the widget shows the other side, also while the
+  computer plays; the choice is kept on the phone for that widget and wins over the automatic order from then on (a
+  saved computer choice keeps the computer's side shown, even when it plays nothing). Its buttons then control that app
+  on the phone. The song stays on the phone: it is not sent to the computer,
   stored, or logged, and nothing is read from notifications for it.
 - **The phone's own apps** (the **Apps (this device)** widget): when the widget asks (on start, every ten minutes and
   after an app is installed or removed), the app reads the names and icons of the phone's launcher apps and keeps the

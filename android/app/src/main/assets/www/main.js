@@ -1419,7 +1419,8 @@ function ensurePhoneMediaRead() {
     const j = bridge?.phoneMedia?.();
     if (j && j !== 'null') {
       phoneMedia = JSON.parse(j);
-      phoneJson = j;
+      // phoneJson is left to the first onPhoneMedia(): that one also sets the shared `media` for the other modules (the
+      // Pet's musicPlaying), and a matching phoneJson would make it return before it does
       phoneTrack = mediaFrom(null, { ...phoneMedia, ageMs: 0 });
     }
   } catch (_) {}
