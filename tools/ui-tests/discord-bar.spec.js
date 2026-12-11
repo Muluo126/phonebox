@@ -111,6 +111,20 @@ test('on the white theme a dark custom colour gets light text', async ({ page })
   await expect(b.locator('.dcb-name')).toHaveCSS('color', 'rgb(255, 255, 255)');
 });
 
+test('on the white theme a custom colour that is not behind the text keeps the theme\'s text colour', async ({ page }) => {
+  const options = { backgroundMode: 'custom', backgroundColor: '#20232b' };
+  await themed(page, 'white', [
+    { ...bar('clear', 0, 0, 12, 1, options), appearance: { useGlobalFill: false, widgetFill: 0 } },
+    { ...bar('bare', 0, 1, 12, 1, options), appearance: { useGlobalFill: false, widgetFill: 100, style: 'borderless' } },
+  ]);
+  const bars = page.locator('.w-discord-bar');
+  await expect(bars.nth(1).locator('.dcb-name')).toHaveText('Game night');
+  for (let i = 0; i < 2; i++) {
+    await expect(bars.nth(i)).not.toHaveAttribute('data-discord-bar-ink', /./);
+    await expect(bars.nth(i).locator('.dcb-name')).not.toHaveCSS('color', 'rgb(255, 255, 255)');
+  }
+});
+
 test('Discord blue and Theme keep their background on the tile surfaces, and a custom colour on Neumorphism', async ({ page }) => {
   await show(page, [
     { ...bar('blue', 0, 0, 12, 1), appearance: { useGlobalFill: false, widgetFill: 100, style: 'cards' } },

@@ -257,6 +257,18 @@ test('the trusted artwork server setting is offered on Linux', async ({ page }) 
   await expect(row).toBeHidden();
 });
 
+test('an artwork address that blocks Save is opened so its message can be seen', async ({ page }) => {
+  await openOn(page, 'linux', '#s/data/mediaArtwork');
+  await page.getByLabel('Trusted artwork server').fill('not a url');
+  // another setting is open when Save is pressed: the artwork one is hidden then
+  await page.evaluate(() => { location.hash = '#s/data/weather'; });
+  await expect(card(page, 'weather')).toBeVisible();
+  await expect(page.getByLabel('Trusted artwork server')).toBeHidden();
+  await page.locator('#save').click();
+  await expect(page.getByLabel('Trusted artwork server')).toBeVisible();
+  await expect(page).toHaveURL(/#s\/data\/mediaArtwork$/);
+});
+
 test('a direct artwork settings link opens after Linux is detected', async ({ page }) => {
   await page.goto('/settings/#s/data/mediaArtwork');
   await expect(card(page, 'weather')).toBeVisible();

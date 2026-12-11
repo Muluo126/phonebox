@@ -844,8 +844,14 @@ W['discord-bar'] = {
         const parts = colour.slice(1).match(/../g).map(hex => parseInt(hex, 16));
         box.style.setProperty('--discord-bar-bg-rgb', parts.join(', '));
         // the text follows the colour, not the theme: dark on a light colour, light on a dark one (relative luminance)
-        const lin = parts.map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
-        box.dataset.discordBarInk = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.179 ? 'dark' : 'light';
+        // Only where the colour is what is behind the text: a borderless tile drops it, and at a low Widget fill the page
+        // shows through, so the theme's own text colour stays there.
+        const fill = parseFloat(getComputedStyle(box).getPropertyValue('--tile-fill'));
+        if (box.dataset.widgetSurface === 'borderless' || (fill >= 0 && fill < 0.5)) delete box.dataset.discordBarInk;
+        else {
+          const lin = parts.map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+          box.dataset.discordBarInk = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.179 ? 'dark' : 'light';
+        }
       } else {
         box.style.removeProperty('--discord-bar-bg-rgb');
         delete box.dataset.discordBarInk;
