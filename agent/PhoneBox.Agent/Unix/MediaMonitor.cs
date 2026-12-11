@@ -33,6 +33,9 @@ public sealed class MediaMonitor : BackgroundService
     private MediaSnapshot? _snap => _shown?.Snap;
     private string _artUrl = "";
     private bool _trustedArt;
+    /// <summary>A trusted server's artwork that failed is asked for again from then on (TickCount64), with a growing wait; 0 when none failed.</summary>
+    private long _artRetryAt;
+    private long _artBackoff;
     private int _artId;
     private bool _warned;
     private volatile bool _macSystemMedia;
@@ -159,7 +162,7 @@ public sealed class MediaMonitor : BackgroundService
             var sampledAt = OperatingSystem.IsMacOS() && _macSystemMedia && LastSampleTicks != 0 ? LastSampleTicks : System.Diagnostics.Stopwatch.GetTimestamp();
             // the controls follow the player whose snapshot the phone sees, so they change over together (not while the
             // new player's artwork is still loading)
-            if (snap is null) { _shown = null; Art = null; _macArtKey = ""; _macArtEncoded = ""; _macPositionKey = ""; _artUrl = ""; return; }
+            if (snap is null) { _shown = null; Art = null; _macArtKey = ""; _macArtEncoded = ""; _macPositionKey = ""; _artUrl = ""; _artRetryAt = 0; _artBackoff = 0; return; }
             if (_macSystemMedia)
             {
                 _shown = new(snap with { ArtId = Art is null ? 0 : _artId, SampledAt = sampledAt }, null);
@@ -168,11 +171,21 @@ public sealed class MediaMonitor : BackgroundService
             if (_macArtKey.Length > 0) { _macArtKey = ""; _macArtEncoded = ""; _artUrl = "\0"; }
             var artKey = ArtKey(art);
             var trusted = OperatingSystem.IsLinux() && IsTrustedArtOrigin(art, _config?.Get().MediaArtworkOrigin);
-            if (artKey != _artUrl || trusted != _trustedArt)
+            // a local server's artwork that could not be read (the server was restarting) is tried again after a wait
+            // that grows to five minutes; a picture that was read is kept, and public artwork is not asked for again
+            var retry = _artRetryAt != 0 && Environment.TickCount64 >= _artRetryAt;
+            if (artKey != _artUrl || trusted != _trustedArt || retry)
             {
+                if (artKey != _artUrl || trusted != _trustedArt) { _artRetryAt = 0; _artBackoff = 0; }
                 _artUrl = artKey;
                 _trustedArt = trusted;
                 var loaded = await LoadArt(art, trusted);
+                if (loaded is null && trusted && !string.IsNullOrEmpty(art))
+                {
+                    _artBackoff = Math.Min(300_000, _artBackoff == 0 ? 10_000 : _artBackoff * 2);
+                    _artRetryAt = Environment.TickCount64 + _artBackoff;
+                }
+                else { _artRetryAt = 0; _artBackoff = 0; }
                 if (loaded is null) Art = null;
                 else if (Art is null || Art.Mime != loaded.Mime || !Art.Bytes.AsSpan().SequenceEqual(loaded.Bytes)) { Art = loaded; _artId++; }
             }

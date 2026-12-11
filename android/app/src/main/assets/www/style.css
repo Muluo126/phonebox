@@ -1568,15 +1568,25 @@ html.beat-4 .obs-pill.on .obs-led { box-shadow: 0 0 34px rgba(239, 68, 68, .9); 
 /* Discord current-channel bar. Wide: names and labelled buttons; narrower: round icon buttons, then stacked
    avatars, then only the name and the buttons; two rows tall or more: stacked, the buttons in a row at the bottom. */
 .w-discord-bar { --dcb-ring: #5865f2; background: #5865f2; border-color: #5865f2; color: #fff; }
-.w-discord-bar[data-discord-bar-background] { --dcb-ring: var(--bg); background: var(--tile-card); border-color: var(--line); color: var(--text); }
-/* .w too: above the tile surfaces of appearance.css (cards, seamless, flat), so the chosen colour shows on any of them */
-.w.w-discord-bar[data-discord-bar-background="custom"] {
+/* the rings and the dot around avatars are drawn in the tile's own colour, so at a low Widget fill they fade with it */
+.w-discord-bar[data-discord-bar-background] { --dcb-ring: var(--tile-card, var(--bg)); background: var(--tile-card); border-color: var(--line); color: var(--text); }
+/* The chosen background wins over the tile surfaces of appearance.css (cards, seamless, flat), whose rules are .w plus
+   one attribute: Discord blue and Theme with one more class and attribute. Borderless and glass keep their own look. */
+.w.w-discord-bar:not([data-discord-bar-background]):is([data-widget-surface="cards"], [data-widget-surface="seamless"], [data-widget-surface="flat"]) { background: #5865f2; }
+.w.w-discord-bar[data-discord-bar-background="theme"]:is([data-widget-surface="cards"], [data-widget-surface="seamless"], [data-widget-surface="flat"]) { background: var(--tile-card); }
+/* a colour of your own is the one thing the bar is set to show: it also wins over a theme's own tiles (Neumorphism's
+   flat and raised cards) */
+.w.w-discord-bar[data-discord-bar-background="custom"]:not([data-widget-surface="borderless"]) {
   --dcb-ring: rgba(var(--discord-bar-bg-rgb), var(--tile-fill, 1));
-  background: var(--dcb-ring);
+  background: var(--dcb-ring) !important;
 }
+/* text that reads on the colour: light on a dark one, dark on a light one, whatever the theme's own text colour is */
+.w-discord-bar[data-discord-bar-background="custom"][data-discord-bar-ink="light"] { color: #fff; }
+.w-discord-bar[data-discord-bar-background="custom"][data-discord-bar-ink="dark"] { color: #111; }
 .w-discord-bar[hidden] { display: none; }
 .w-discord-bar .empty { color: rgba(255, 255, 255, .8); }
 .w-discord-bar[data-discord-bar-background] .empty { color: var(--muted); }
+.w-discord-bar[data-discord-bar-background="custom"][data-discord-bar-ink] .empty { color: inherit; opacity: .8; }
 .dcb { height: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 18px; }
 .dcb-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .dcb-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -2082,6 +2092,11 @@ button.tb-row { cursor: pointer; }
 .jf-tile { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .jf-poster { position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 7px; overflow: hidden; display: grid; place-items: center; background: var(--card-hi); border: 1px solid var(--line); }
 .jf-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* without aspect-ratio (Chromium before 88) the poster is as tall as the initials: a spacer in the same grid cell makes it 2:3 */
+@supports not (aspect-ratio: 1) {
+  .jf-poster::before { content: ''; grid-area: 1 / 1; padding-bottom: 150%; }
+  .jf-poster > .jf-initials { grid-area: 1 / 1; }
+}
 .jf-initials { font-size: 15px; font-weight: 800; color: var(--dim); }
 .jf-bar { flex: 1; min-width: 0; height: 4px; border-radius: 4px; overflow: hidden; background: var(--line); }
 .jf-bar i { display: block; height: 100%; background: var(--cpu); }

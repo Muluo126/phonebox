@@ -230,8 +230,9 @@ public sealed class JellyfinMonitor : IDisposable
     private async Task<List<JellyfinItem>> ReadLatest(Settings s, CancellationToken ct)
     {
         var (items, count) = await Page(s, LatestPath(0, LatestFirst), ct);
-        // a long series added at once can fill the first page by itself
-        if (count >= LatestFirst && Titles(items).Count() < MaxItems) items.AddRange(await Items(s, LatestPath(LatestFirst, LatestMore), ct));
+        // a long series added at once can fill the first page by itself; the next page is asked only while the settings
+        // are still the ones of this read, so nothing more goes to a server that was turned off or changed meanwhile
+        if (count >= LatestFirst && Titles(items).Count() < MaxItems && Current(out _) is { } still && still.Settings == s) items.AddRange(await Items(s, LatestPath(LatestFirst, LatestMore), ct));
         return Titles(items).Select(i => i.Item with { Progress = null }).Take(MaxItems).ToList();
 
         static IEnumerable<(JellyfinItem Item, string? Series)> Titles(List<(JellyfinItem Item, string? Series)> all) => all.DistinctBy(i => i.Series ?? i.Item.Id);
@@ -286,8 +287,8 @@ public sealed class JellyfinMonitor : IDisposable
         await _posterGate.WaitAsync(ct);
         try
         {
+            if (!Same()) return null; // turned off or changed while it waited: nothing more is asked or served with the old settings
             lock (_posterLock) if (_posters.TryGetValue(key, out var kept)) return kept; // another phone fetched it meanwhile
-            if (!Same()) return null; // turned off or changed while it waited: nothing more is asked with the old settings
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(_limit);
             var (data, type) = await Send(job.Settings, $"Items/{item.Poster}/Images/Primary?maxHeight=360&quality=85&tag={item.Tag}", MaxPoster, limit.Token);

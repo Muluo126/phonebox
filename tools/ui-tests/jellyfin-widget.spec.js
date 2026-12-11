@@ -368,6 +368,8 @@ test('settings: the saved key can be removed, and typing then emptying the field
 
 test('settings: a key removed through Apply JSON stays removed when a key is typed and cleared', async ({ page }) => {
   await open(page, config([]), '/settings/#advanced');
+  // the settings are filled in after the page loads: wait for them before reading
+  await expect(page.locator('#json')).toHaveValue(/"jellyfin"/);
   const json = JSON.parse(await page.locator('#json').inputValue());
   json.jellyfin.apiKey = '';
   await page.locator('#json').fill(JSON.stringify(json));

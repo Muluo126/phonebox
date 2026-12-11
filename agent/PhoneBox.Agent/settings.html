@@ -4197,13 +4197,14 @@ let jellyfinSavedUrl = '';
 let jellyfinUsers = [], jellyfinFor = ''; // the last list, and the address and key it was loaded with (compared in memory only)
 let jellyfinSeq = 0;                      // the newest request: an older answer is dropped
 let jellyfinChosen = 0;                   // counts the choices made in the list, so an answer never reverses a later one
+let jellyfinBusy = 0;                     // the Connect whose "Connecting…" is shown, 0 when none
 const jellyfinConnection = () => JSON.stringify([cfg.jellyfin.url, cfg.jellyfin.apiKey]);
 const jellyfinAddress = (u) => { try { const x = new URL(String(u).trim()); return JSON.stringify([x.origin, x.pathname.replace(/\/+$/, '')]); } catch (_) { return String(u ?? '').trim(); } };
 const jellyfinError = (kind) => t(['config', 'noKey'].includes(kind) ? 's.jellyfin.err.' + kind : 'w.jellyfin.err.'
   + (['auth', 'notJellyfin', 'notLocal', 'redirect', 'tls'].includes(kind) ? kind : ['dns', 'refused', 'timeout', 'server'].includes(kind) ? 'network' : 'other'));
 function renderJellyfin() {
   const j = cfg.jellyfin, moved = jellyfinAddress(j.url) !== jellyfinAddress(jellyfinSavedUrl);
-  if (j.apiKeySet && j.apiKey === '') markRemoving(j); // an empty key from Apply JSON is a removal too, which a typed-then-cleared key keeps
+  if (j.apiKey === '') markRemoving(j); // an empty key from Apply JSON is a removal too (with or without apiKeySet), which a typed-then-cleared key keeps
   const kept = !!j.apiKeySet && j.apiKey !== '';
   if ($('jellyfinUrl').value.trim() !== (j.url ?? '')) $('jellyfinUrl').value = j.url ?? '';
   if ($('jellyfinKey').value.trim() !== (j.apiKey ?? '')) $('jellyfinKey').value = j.apiKey ?? '';
@@ -4211,7 +4212,8 @@ function renderJellyfin() {
   $('jellyfinKeyAgain').hidden = !(kept && moved && !j.apiKey);
   $('jellyfinKeyRemove').hidden = !kept || moved;
   if (jellyfinFor !== jellyfinConnection()) { jellyfinUsers = []; jellyfinFor = ''; $('jellyfinState').textContent = ''; }
-  const users = jellyfinUsers.length || !j.userId ? jellyfinUsers : [{ id: j.userId, name: j.userName || j.userId }];
+  // the chosen user keeps its option even when the last list lacks it (a Revert restores a user that list didn't have)
+  const users = j.userId && !jellyfinUsers.some((u) => u.id === j.userId) ? [...jellyfinUsers, { id: j.userId, name: j.userName || j.userId }] : jellyfinUsers;
   $('jellyfinUser').replaceChildren(h('option', { value: '' }, t('s.jellyfin.choose')), ...users.map((u) => h('option', { value: u.id }, u.name)));
   $('jellyfinUser').value = j.userId || '';
 }
@@ -4221,7 +4223,7 @@ $('jellyfinKey').oninput = () => {
   const j = cfg.jellyfin, typed = $('jellyfinKey').value.trim();
   if (typed) j.apiKey = typed;
   // emptied again: the stored one stays, unless it was removed first, and then it stays removed
-  else if (j.apiKeySet && j.removing) j.apiKey = '';
+  else if (j.removing) j.apiKey = '';
   else delete j.apiKey;
   jellyfinSeq++; renderJellyfin(); changed();
 };
@@ -4229,14 +4231,18 @@ $('jellyfinKeyRemove').onclick = () => { markRemoving(cfg.jellyfin); cfg.jellyfi
 $('jellyfinUser').onchange = () => { jellyfinChosen++; const o = $('jellyfinUser').selectedOptions[0]; jellyfinPick(o?.value ? { id: o.value, name: o.textContent } : null); changed(); };
 $('jellyfinConnect').onclick = async () => {
   const form = cfg, conn = jellyfinConnection(), seq = ++jellyfinSeq, chosen = jellyfinChosen;
+  jellyfinBusy = seq;
   $('jellyfinState').textContent = t('panel.connecting');
   let r;
   try {
     const { url, apiKey } = cfg.jellyfin; // a typed key goes along; otherwise the agent uses the stored one for this address
     r = await (await fetch('/api/jellyfin/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, apiKey }) })).json();
   } catch (_) { r = { ok: false, errorKind: 'other' }; }
-  if (form !== cfg) { if (seq === jellyfinSeq) $('jellyfinState').textContent = ''; return; } // Revert or a reload replaced the form
-  if (seq !== jellyfinSeq || conn !== jellyfinConnection()) return; // the address or key changed while it was out
+  const mine = jellyfinBusy === seq;
+  if (mine) jellyfinBusy = 0;
+  if (form !== cfg) { if (mine) $('jellyfinState').textContent = ''; return; } // Revert or a reload replaced the form
+  // the address or key changed while it was out: the answer is dropped, and so is its "Connecting…" (unless a newer Connect shows it)
+  if (seq !== jellyfinSeq || conn !== jellyfinConnection()) { if (mine) $('jellyfinState').textContent = ''; return; }
   if (r.ok) {
     jellyfinUsers = r.users;
     jellyfinFor = conn;
@@ -6422,7 +6428,13 @@ function save() {
 }
 async function doSave() {
   if (!$('lhmHelp').hidden && !$('lhmPort').reportValidity()) return false;
-  if (!$('mediaArtworkCard').hidden && !$('mediaArtworkOrigin').reportValidity()) return false;
+  if (!$('mediaArtworkCard').hidden && !$('mediaArtworkOrigin').checkValidity()) {
+    // the field may be in a setting that is not open (another one is): it is opened, so its message can be seen
+    const art = $('mediaArtworkCard');
+    if (art.offsetParent === null) { location.hash = `#s/${art.dataset.area}/${art.dataset.slug}`; route(); }
+    $('mediaArtworkOrigin').reportValidity();
+    return false;
+  }
   // a subscription row the agent would drop is not saved: it is marked, and the page says so instead of reloading without it
   const badRow = $('mqttSubs').querySelector('input[aria-invalid="true"]');
   if (badRow) { toast(t('s.mqtt.subBad'), true); badRow.reportValidity(); return false; }

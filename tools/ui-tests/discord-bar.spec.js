@@ -92,6 +92,39 @@ test('on the white theme a Theme tile bar draws its buttons in the theme\'s colo
   expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
 
+async function themed(page, theme, widgets) {
+  await page.goto('/panel/');
+  await page.evaluate(({ widgets, theme }) => {
+    localStorage.clear();
+    localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, rules: [], shortcuts: [], display: { theme },
+      discord: { screenShare: true, chat: true }, pages: [{ id: 'home', title: 'Home', enabled: true, widgets }] }));
+  }, { widgets, theme });
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-theme', theme);
+}
+
+test('on the white theme a dark custom colour gets light text', async ({ page }) => {
+  await themed(page, 'white', [bar('b', 0, 0, 12, 1, { backgroundMode: 'custom', backgroundColor: '#20232b' })]);
+  const b = page.locator('.w-discord-bar');
+  await expect(b.locator('.dcb-name')).toHaveText('Game night');
+  await expect(b).toHaveAttribute('data-discord-bar-ink', 'light');
+  await expect(b.locator('.dcb-name')).toHaveCSS('color', 'rgb(255, 255, 255)');
+});
+
+test('Discord blue and Theme keep their background on the tile surfaces, and a custom colour on Neumorphism', async ({ page }) => {
+  await show(page, [
+    { ...bar('blue', 0, 0, 12, 1), appearance: { useGlobalFill: false, widgetFill: 100, style: 'cards' } },
+    { ...bar('blue2', 0, 1, 12, 1), appearance: { useGlobalFill: false, widgetFill: 100, style: 'flat' } },
+  ]);
+  const bars = page.locator('.w-discord-bar');
+  await expect(bars.nth(0)).toHaveCSS('background-color', 'rgb(88, 101, 242)');
+  await expect(bars.nth(1)).toHaveCSS('background-color', 'rgb(88, 101, 242)');
+  await themed(page, 'neumorphism', [
+    { ...bar('n', 0, 0, 12, 1, { backgroundMode: 'custom', backgroundColor: '#4d2c56' }), appearance: { useGlobalFill: false, widgetFill: 100, style: 'flat' } },
+  ]);
+  await expect(page.locator('.w-discord-bar')).toHaveCSS('background-color', 'rgb(77, 44, 86)');
+});
+
 test('changing the background of a mounted Discord bar removes its old tint', async ({ page }) => {
   await show(page, [bar('b', 0, 0, 12, 1)]);
   const result = await page.evaluate(async () => {

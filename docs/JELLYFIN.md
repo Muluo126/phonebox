@@ -20,8 +20,8 @@ It only reads: it has no playback controls, and the agent sends the server nothi
    `http://192.168.1.10:8096`, `https://jellyfin.example.com` or `https://example.com/jellyfin`.
 3. Choose the **User** for Continue watching and Latest additions. Now playing needs none.
 4. Turn on **Read a Jellyfin server** and save.
-5. Add the **Jellyfin** widget to a page (**Web & data**). Its options hide a section and set how many posters each one
-   shows (8 by default, at most 12).
+5. Add the **Jellyfin** widget to a page (**Web & data**). Its options hide a section and set how many posters Continue
+   watching and Latest additions show (8 by default, at most 12); Now playing is not limited by it.
 
 ## Which addresses work
 
@@ -40,8 +40,8 @@ stays in `config.json.bak` next to the settings until the next save, so to retir
 
 Only while the widget is on the screen of a phone, a tablet or a browser: not for another page, a Smart Stack card that isn't
 showing or the night screen. What is playing is read at most every 8 seconds and the two lists at most once a minute,
-however many phones look; after a failed read, or when you change the Jellyfin settings or the sections shown, everything is
-asked for again with the next one. A section that no widget on an
+however many phones look. After a failed read, what failed is asked for again with the next one (lists that were read
+are kept for up to a minute); when you change the Jellyfin settings or the sections shown, everything is asked for again. A section that no widget on an
 enabled page shows is not asked for.
 Posters are kept in memory, so one is fetched again only after it was dropped from there.
 

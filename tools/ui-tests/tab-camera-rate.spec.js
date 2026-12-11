@@ -35,6 +35,8 @@ test('a stuck rate read is given up, and a new rate is asked of the shared track
   });
   await page.goto('/cast?id=tab1');
   await expect.poll(() => reads).toBe(1);
+  // the read has to be applied, not only asked for, before the share starts with its rate
+  await expect.poll(() => page.evaluate(() => (typeof fps === 'undefined' ? null : fps))).toBe(1);
   await page.locator('#choose').click();
   await expect.poll(() => page.evaluate(() => window.__asked)).toEqual([1]);
   // the share's first read hangs; after SEND_MS it is given up and the next one brings 10 fps
