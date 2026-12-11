@@ -13,6 +13,9 @@
   **Trusted artwork server** setting (Settings › Widgets & data › Now playing artwork, Linux only) lets the agent
   fetch covers from one local origin, such as `http://localhost:8096` for Feishin with a local Jellyfin, which the
   public-address check refused before. Redirects from it are not followed; clear the field to turn it off.
+- **Browser tab camera rate (#1569, [robsonbaioco](https://github.com/robsonbaioco))**: a share follows a change of
+  the camera's pictures a second saved in the settings, without choosing the tab again; the shared tab is asked for
+  the new rate, and a settings read that gets no answer is given up after 5 seconds.
 - **Optional second tap for high-risk Allow (#1473, [claudiotassis](https://github.com/claudiotassis))**: a new switch,
   **Confirm high-risk Allow with a second tap** in Settings › General › AI coding agent permission prompts, on by
   default. Turned off, a high-risk Allow, Always allow or approve option takes one tap; the high-risk banner and the
