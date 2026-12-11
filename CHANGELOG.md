@@ -23,6 +23,9 @@
 - **Discord current channel background (#1468, [RawreeUX](https://github.com/RawreeUX))**: a **Discord bar background**
   option keeps Discord blue by default, or uses the theme's tile or a custom colour, both following the tile fill; on
   the theme's tile the buttons take the theme's colours. A tall channel bar shows members' names next to their avatars.
+- **Network speed in bits per second (#1582, #1536, [metergames](https://github.com/metergames))**: **Network speed
+  units** in Settings › Widgets & data › Ping shows the network meters and charts in bits per second (such as 176 Kbps,
+  as in Windows Task Manager) instead of the default bytes per second. The minimum chart scale is still entered in KB/s.
 - **Optional second tap for high-risk Allow (#1473, [claudiotassis](https://github.com/claudiotassis))**: a new switch,
   **Confirm high-risk Allow with a second tap** in Settings › General › AI coding agent permission prompts, on by
   default. Turned off, a high-risk Allow, Always allow or approve option takes one tap; the high-risk banner and the
