@@ -74,7 +74,8 @@ Studio reaches, turn on **LAN Only** mode and **Developer Mode** on the printer,
 The agent connects to a printer only while a **Bambu Lab printer** widget on an enabled page shows it (a widget with no
 printer name shows every printer). With no such widget it holds no connection, and removing the widget, turning its page
 off or turning the setting off closes it. A printer accepts only a few connections at a time: the agent uses one per
-printer, and one more for its camera while a widget shows that; Bambu Studio, Bambu Handy and other tools use their own.
+printer, and while a widget shows its camera, one or two more: at first both ways of serving a camera are tried, and the
+one without a picture is closed as soon as the other brings one. Bambu Studio, Bambu Handy and other tools use their own.
 
 ## What the widget shows
 
@@ -86,8 +87,8 @@ printer, and one more for its camera while a widget shows that; Bambu Studio, Ba
 | Not connected | What went wrong: the address cannot be reached, the access code was refused, the certificate changed, or something is missing in the settings |
 
 The widget's **Show the file name** and **Show the temperatures** options turn those lines off. Its **Camera**
-option adds the printer's camera: **No camera** (the default), **A picture now and then** (a fresh picture every ten
-seconds) or **Live pictures** (a few pictures a second).
+option adds the printer's camera: **No camera** (the default), **A picture now and then** (the widget asks for a picture
+every ten seconds) or **Live pictures** (a few pictures a second).
 
 ## The camera
 
@@ -101,12 +102,15 @@ empty **Printer name**) shows no camera, and the agent serves only the printer t
 camera is never pulled, and its access code never goes to a stream. The printer's address is resolved and checked
 against your local network before anything at all is sent to it, the same way the printer's own connection does it. The
 stream runs at the live rate, so a snapshot widget and a live widget of the same printer share one stream, and it is
-started again when no picture comes for a while (a handshake that hangs does not keep the camera off for ever).
+started again when no picture comes for a while (a handshake that hangs does not keep the camera off for ever). The
+agent pulls the cameras of at most two printers at a time: a widget for a third one says the camera is busy until one of
+the others has left the screen (its stream is closed about thirty seconds later).
 
 Two things have to be in place:
 
 - On the printer, turn on **LAN Mode Liveview** (**Settings › Network**, or **Settings › LAN-only** on an H2). Without it
-  the printer serves no stream, and the widget says that it is off. The A1 and P1 series need no switch: on an A1 or A1
+  the printer serves no stream, and the widget usually says that it is off (it can name another reason first, such as
+  ffmpeg missing on the computer). The A1 and P1 series need no switch: on an A1 or A1
   mini the camera itself has to be on under **Settings › Camera Options › Video**.
 - On the computer, **ffmpeg** has to be there for the RTSP stream; the pictures the A1 and P1 series send need no
   ffmpeg. It looks in PATH; the path can also be set in **Settings › General › Cameras**, the same field the IP cameras

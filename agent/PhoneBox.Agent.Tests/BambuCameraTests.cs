@@ -57,11 +57,12 @@ public sealed class BambuCameraTests : IDisposable
     {
         public bool HasEnded { get; set; }
         public string? LastError { get; set; }
-        public bool Disposed;
-        public void Dispose() => Disposed = true;
+        private volatile bool _disposed;
+        public bool Disposed => _disposed;
+        public void Dispose() => _disposed = true;
     }
 
-    private (BambuCamera Camera, List<(FakeRun Run, Action<byte[]> Frame, string[] Args)> Runs, Action<int> Advance) Make(ConfigStore store, string? ffmpeg = "ffmpeg", Func<string?, string?>? cameraStream = null, BambuCamera.Resolver? resolve = null)
+    private (BambuCamera Camera, List<(FakeRun Run, Action<byte[]> Frame, string[] Args)> Runs, Action<int> Advance) Make(ConfigStore store, string? ffmpeg = "ffmpeg", Func<string?, string?>? cameraStream = null, BambuCamera.Resolver? resolve = null, int jpegPort = BambuCamera.JpegPort)
     {
         var runs = new List<(FakeRun, Action<byte[]>, string[])>();
         long now = 1_000_000;
@@ -70,7 +71,7 @@ public sealed class BambuCameraTests : IDisposable
             var r = new FakeRun();
             runs.Add((r, onFrame, args));
             return r;
-        }, () => now, () => ffmpeg, timer: false, cameraStream: cameraStream, resolve: resolve);
+        }, () => now, () => ffmpeg, timer: false, cameraStream: cameraStream, resolve: resolve, jpegPort: jpegPort);
         return (camera, runs, ms => now += ms);
     }
 
@@ -81,6 +82,28 @@ public sealed class BambuCameraTests : IDisposable
     {
         var url = BambuCamera.Url(new BambuPrinter { Name = "X2D", Host = "192.168.1.20", AccessCode = Code });
         Assert.Equal($"rtsps://bblp:{Code}@192.168.1.20:322/streaming/live/1", url);
+    }
+
+    [Fact]
+    public void AnIpv6AddressIsWrittenInBrackets()
+    {
+        var url = BambuCamera.Url(new BambuPrinter { Host = "fd00::20", AccessCode = Code });
+        Assert.Equal($"rtsps://bblp:{Code}@[fd00::20]:322/streaming/live/1", url);
+    }
+
+    [Fact]
+    public async Task AnOldPictureIsNotServedAsTheLiveOne()
+    {
+        var (camera, runs, advance) = Make(Store());
+        using var _ = camera;
+        camera.Frame(null, "p/w", "X2D");
+        await WaitForRuns(runs, 1);
+        Assert.Single(runs).Frame(Jpeg(1));
+        Assert.Equal(200, camera.Frame(null, "p/w", "X2D").Status);
+        // the stream sends nothing more: the picture it sent is too old to be shown as live
+        advance((int)BambuCamera.FreshMs + 1000);
+        var stuck = camera.Frame(null, "p/w", "X2D");
+        Assert.Equal((503, "no-picture"), (stuck.Status, stuck.State));
     }
 
     [Fact]
@@ -112,6 +135,9 @@ public sealed class BambuCameraTests : IDisposable
     [InlineData("Connection refused", "unreachable")]
     [InlineData("Invalid data found when processing input", "no-picture")]
     [InlineData(null, "no-picture")]
+    // a status number inside a pointer or a port is not a status
+    [InlineData("[rtsp @ 0x55d4401a2b0c] Connection refused", "unreachable")]
+    [InlineData("Connection to tcp://10.0.0.9:5404 failed: Connection timed out", "unreachable")]
     public void FfmpegsMessagesBecomeAFixedState(string? error, string state) => Assert.Equal(state, BambuCamera.Classify(error));
 
     [Fact]
@@ -143,15 +169,18 @@ public sealed class BambuCameraTests : IDisposable
         var (run, frame, args) = Assert.Single(runs);
         Assert.Contains($"rtsps://bblp:{Code}@{Host}:322/streaming/live/1", args);
         frame(Jpeg(1));
-        var live = camera.Frame(null, "p/w", "X2D");
+        var live = camera.Frame("phone1", "p/w", "X2D");
         Assert.Equal(200, live.Status);
         Assert.Equal(Jpeg(1), live.Jpeg);
         // the same phone asking again has nothing new
-        Assert.Equal(204, camera.Frame(null, "p/w", "X2D").Status);
+        Assert.Equal(204, camera.Frame("phone1", "p/w", "X2D").Status);
         // another phone has not had this picture yet
         Assert.Equal(200, camera.Frame("phone2", "p/w", "X2D").Status);
         // a widget that lost its picture asks for it again
-        Assert.Equal(200, camera.Frame(null, "p/w", "X2D", fresh: true).Status);
+        Assert.Equal(200, camera.Frame("phone1", "p/w", "X2D", fresh: true).Status);
+        // a panel without a device id (a browser tab) cannot be told apart from another one: it always gets the picture
+        Assert.Equal(200, camera.Frame(null, "p/w", "X2D").Status);
+        Assert.Equal(200, camera.Frame(null, "p/w", "X2D").Status);
         // asking again does not start a second ffmpeg
         camera.Frame(null, "p/w", "X2D");
         Assert.Single(runs);
@@ -407,7 +436,7 @@ public sealed class BambuCameraTests : IDisposable
     public async Task ThePrintersOwnStreamLogsInAndWaitsForPictures()
     {
         using var printer = new FakePrinter(Jpeg(1), Jpeg(2));
-        var stream = new BambuJpegStream(new BambuPrinter { Name = "X2D", Host = Host, Serial = Serial, AccessCode = Code }, _ => { });
+        var stream = new BambuJpegStream(new BambuPrinter { Name = "X2D", Host = Host, Serial = Serial, AccessCode = Code }, _ => { }, printer.Port);
         var login = await printer.WaitForLogin();
         Assert.NotNull(login);
         Assert.Null(stream.LastError);
@@ -419,7 +448,7 @@ public sealed class BambuCameraTests : IDisposable
     {
         // the printer sends the picture it had buffered first, which can be old, and then a live one
         using var printer = new FakePrinter(Jpeg(1), Jpeg(2));
-        var (camera, runs, _) = Make(Store());
+        var (camera, runs, _) = Make(Store(), jpegPort: printer.Port);
         using var _ = camera;
         var first = camera.Frame(null, "p/w", "X2D");
         Assert.Equal((503, "starting"), (first.Status, first.State));
@@ -430,8 +459,10 @@ public sealed class BambuCameraTests : IDisposable
         // the live picture is the one the phone gets, not the buffered one
         var picture = await WaitForPicture(camera);
         Assert.Equal(Jpeg(2), picture);
-        // the other way of serving a camera is closed then
-        Assert.True(Assert.Single(runs).Run.Disposed);
+        // the other way of serving a camera is closed then: right after the picture is taken, so it is waited for
+        var rtsp = Assert.Single(runs).Run;
+        for (var i = 0; i < 100 && !rtsp.Disposed; i++) await Task.Delay(50);
+        Assert.True(rtsp.Disposed);
     }
 
     [Fact]
@@ -449,11 +480,11 @@ public sealed class BambuCameraTests : IDisposable
         using var printer = new FakePrinter(refuse: true);
         var pictures = 0;
         var stream = new BambuJpegStream(new BambuPrinter { Name = "X2D", Host = Host, Serial = Serial, AccessCode = Code },
-            _ => Interlocked.Increment(ref pictures));
+            _ => Interlocked.Increment(ref pictures), printer.Port);
         Assert.NotNull(await printer.WaitForLogin());
         for (var i = 0; i < 100 && !stream.HasEnded; i++) await Task.Delay(50);
         Assert.True(stream.HasEnded);
-        Assert.Equal("no-picture", stream.State);
+        Assert.Equal("unsupported", stream.State);
         // what came back is not a picture and never reaches the phone
         Assert.Equal(0, Volatile.Read(ref pictures));
     }
@@ -515,13 +546,16 @@ public sealed class BambuCameraTests : IDisposable
     /// <summary>A printer that stands in for one on port 6000: TLS, the login packet and then the pictures it was given.</summary>
     private sealed class FakePrinter : IDisposable
     {
-        private readonly TcpListener _listener = new(IPAddress.Loopback, BambuCamera.JpegPort);
+        // a port of its own, so a service on the printer's real port on this computer cannot get in the way
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private readonly X509Certificate2 _cert = Certificate();
         private readonly byte[][] _pictures;
         /// <summary>Whether the printer refuses the stream the way it does when it serves no camera on this port.</summary>
         private readonly bool _refuse;
         private readonly CancellationTokenSource _stop = new();
         private byte[]? _login;
+        /// <summary>The port it listens on.</summary>
+        public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
         /// <summary>What went wrong on the printer's side, if anything.</summary>
         public Exception? Error { get; private set; }
 

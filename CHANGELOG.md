@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Bambu Lab printer camera (#1554, #1553, [GooDAnDReaDY](https://github.com/GooDAnDReaDY))**: the Bambu Lab printer
+  widget's new **Camera** option shows the printer's camera, a picture now and then or live pictures, for the printer
+  the widget names. The agent pulls it on the local network only (the RTSP stream of the X1, H2, P2S and X2D series
+  with ffmpeg and LAN Mode Liveview, or the A1 and P1 series' own JPEG stream on port 6000) while the widget is on
+  screen; the address and the access code stay on the computer. See [docs/BAMBU.md](docs/BAMBU.md#the-camera).
 - Community add-ons: PhoneBox CYD, the panel on a 2.8" ESP32 touchscreen over USB with a Python bridge (#1567,
   [mattabott](https://github.com/mattabott)).
 - **Jellyfin widget (#1479, #1434, [Rontaro](https://github.com/Rontaro))**: a read-only widget (Web & data) with what

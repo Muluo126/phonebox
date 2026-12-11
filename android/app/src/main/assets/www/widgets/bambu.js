@@ -82,7 +82,7 @@ W.bambu = {
   create(box, { o, page, w }) {
     let data = null, failed = false, lastKey = '';
     // the camera's mode: off (no camera), snapshot (a picture now and then) or live (a few pictures a second)
-    const mode = String(o.camera || 'off');
+    const mode = String(o.camera || 'off').trim().toLowerCase(); // as the agent reads it
     // the camera belongs to the printer the widget names: a widget that shows every printer shows no camera
     const named = String(o.printer || '').trim();
     const on = (mode === 'snapshot' || mode === 'live') && named.length > 0;
@@ -99,7 +99,7 @@ W.bambu = {
         img.alt = '';
         const note = h('div', 'bb-cam-note');
         note.hidden = true;
-        c = { img, note, url: null, el: h('div', 'bb-cam', img, note) };
+        c = { img, note, url: null, rev: 0, el: h('div', 'bb-cam', img, note) };
         cams.set(name, c);
       }
       return c;
@@ -109,19 +109,35 @@ W.bambu = {
     const visible = () => alive && box.isConnected && !document.hidden && !document.body.classList.contains('night')
       && pages[curPage] === page && !box.closest('.stack-item:not(.active)');
 
-    const pull = async (name, c) => {
-      // the request is given a deadline: a printer that answers nothing must not hold the loop for ever
+    // the answer to one request, the picture read whole: both within the deadline, as a body that stalls after an abort
+    // must not hold the loop either
+    const ask = (name, fresh) => {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 15000);
-      try {
-        const r = await fetch(`${API}/bambu/camera?widget=${wkey}&printer=${encodeURIComponent(name)}&fresh=${c.url ? '0' : '1'}`,
+      let timer;
+      const late = new Promise((_, fail) => { timer = setTimeout(() => { ctrl.abort(); fail(new Error('timeout')); }, 15000); });
+      const work = (async () => {
+        const r = await fetch(`${API}/bambu/camera?widget=${wkey}&printer=${encodeURIComponent(name)}&fresh=${fresh ? '1' : '0'}`,
           { cache: 'no-store', headers: PANEL_HEADERS, signal: ctrl.signal });
+        if (r.status === 204) return { status: 204 };
+        if (r.ok) return { status: r.status, blob: await r.blob() };
+        return { status: r.status, body: await r.json().catch(() => ({})) };
+      })();
+      return Promise.race([work, late]).finally(() => clearTimeout(timer));
+    };
+
+    const pull = async (name, c) => {
+      try {
+        // a widget that shows no picture (it was hidden, or a download failed) asks for the latest one again
+        const r = await ask(name, !c.img.classList.contains('on'));
         if (r.status === 204) return; // the agent has nothing newer than the picture on the screen
-        if (r.ok) {
-          const url = URL.createObjectURL(await r.blob());
+        if (r.blob) {
+          const url = URL.createObjectURL(r.blob);
+          // only the newest answer is shown: a decode that ends after a newer one, or after the camera is gone, is dropped
+          const rev = ++c.rev;
           // the picture is decoded before it is shown, so the one on the screen never goes blank
           const probe = new Image();
           probe.onload = () => {
+            if (!alive || cams.get(name) !== c || rev !== c.rev) { URL.revokeObjectURL(url); return; }
             if (c.url) URL.revokeObjectURL(c.url);
             c.url = url;
             c.img.src = url;
@@ -133,15 +149,16 @@ W.bambu = {
           return;
         }
         // a state instead of a picture: the phone is told why there is none
-        const body = await r.json().catch(() => ({}));
+        c.rev++;
         c.img.classList.remove('on');
-        c.note.textContent = t(CAM_STATE[body.state] || 'w.camera.noPicture');
+        c.note.textContent = t(CAM_STATE[r.body.state] || 'w.camera.noPicture');
         c.note.hidden = false;
       } catch (_) {
+        c.rev++;
         c.img.classList.remove('on');
         c.note.textContent = t('w.offline');
         c.note.hidden = false;
-      } finally { clearTimeout(timer); }
+      }
     };
 
     const loop = async () => {
@@ -157,7 +174,19 @@ W.bambu = {
           if (!visible()) break;
           await new Promise((done) => setTimeout(done, Math.max(0, gap - (Date.now() - started))));
         }
+        // off screen: the picture is old by the time it is back, so it is not shown as the live one
+        if (!visible()) for (const c of cams.values()) c.img.classList.remove('on');
       } finally { running = false; }
+    };
+
+    // a printer that is no longer shown takes its camera with it, so nothing is pulled for it any more
+    const keepCams = (printers) => {
+      for (const [name, c] of cams) {
+        if (printers.some((p) => p.name === name)) continue;
+        c.rev++;
+        if (c.url) URL.revokeObjectURL(c.url);
+        cams.delete(name);
+      }
     };
 
     const load = () => api('/bambu', 'GET', 5000).then((r) => { data = r; failed = false; }, () => { failed = true; });
@@ -166,26 +195,23 @@ W.bambu = {
       const key = JSON.stringify([data, failed, Math.floor(Date.now() / 60000)]);
       if (key === lastKey) return;
       lastKey = key;
+      const want = String(o.printer || '').trim().toLowerCase();
+      const printers = data && data.enabled ? (data.printers || []).filter((p) => !want || p.name.toLowerCase() === want) : [];
+      keepCams(printers);
       if (!data) { box.replaceChildren(h('div', 'empty', t(failed ? 'w.unavailable' : 'w.loading'))); return; }
       if (!data.enabled) { box.replaceChildren(h('div', 'empty', t('w.bambu.turnOn'))); return; }
-      const want = String(o.printer || '').trim().toLowerCase();
-      const printers = (data.printers || []).filter((p) => !want || p.name.toLowerCase() === want);
       if (!printers.length) { box.replaceChildren(h('div', 'empty', t(want ? 'w.bambu.notFound' : 'w.bambu.none'))); return; }
       // the camera of a printer keeps its picture while the card is drawn again, so it does not go blank
       const list = h('div', 'bb-list', ...printers.map((p) => card(p, o, on ? camOf(p.name).el : null)));
-      // a printer that is gone takes its camera with it, so nothing is pulled for it any more
-      for (const [name, c] of cams) {
-        if (printers.some((p) => p.name === name)) continue;
-        if (c.url) URL.revokeObjectURL(c.url);
-        cams.delete(name);
-      }
       // a request that failed keeps the last answer on screen, and says how old it is
       box.replaceChildren(...[failed && data.at ? h('div', 'st-error', t('w.bambu.stale', { age: ago(data.at) })) : null, list].filter(Boolean));
       if (on) loop();
     };
     const tick = every(10000, async () => { await load(); if (data && !failed) data.at = Date.now(); render(); });
     return {
-      update: () => { tick(); render(); },
+      // back on screen (a page switch, the night screen's end, the app resumed): the camera is pulled again at once,
+      // not only when the printer's data next changes
+      update: () => { tick(); render(); if (on && cams.size && visible()) loop(); },
       destroy: () => {
         alive = false;
         for (const c of cams.values()) { if (c.url) URL.revokeObjectURL(c.url); c.img.removeAttribute('src'); }

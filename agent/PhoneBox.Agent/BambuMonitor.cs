@@ -219,7 +219,8 @@ public sealed class BambuMonitor(ConfigStore config, ILogger<BambuMonitor> log) 
         var p = cfg.Printers.FirstOrDefault(x => string.Equals(x.Name, printerName, StringComparison.OrdinalIgnoreCase));
         if (p?.Serial is null) return null;
         var link = _links.GetValueOrDefault(p.Serial);
-        return link?.Report.RtspUrl;
+        // what a printer said while it was connected only: an old answer from a link that dropped says nothing about now
+        return link is { State: MqttConnection.Connected } ? link.Report.RtspUrl : null;
     }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
