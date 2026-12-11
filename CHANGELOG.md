@@ -16,6 +16,10 @@
 - **Browser tab camera rate (#1569, [robsonbaioco](https://github.com/robsonbaioco))**: a share follows a change of
   the camera's pictures a second saved in the settings, without choosing the tab again; the shared tab is asked for
   the new rate, and a settings read that gets no answer is given up after 5 seconds.
+- **Phone music on Windows and Linux, and a Now playing source (#1572, [guelfi](https://github.com/guelfi))**: the page
+  overview offers **Phone music** where there is no Mac phone bridge, to turn on the phone's own music in Now playing.
+  A new **Source** option on Now playing picks Auto (computer first), Auto (phone first), Phone only or Computer only,
+  and a tap on the computer | phone switch is kept per widget. The phone's song still stays on the phone.
 - **Optional second tap for high-risk Allow (#1473, [claudiotassis](https://github.com/claudiotassis))**: a new switch,
   **Confirm high-risk Allow with a second tap** in Settings › General › AI coding agent permission prompts, on by
   default. Turned off, a high-risk Allow, Always allow or approve option takes one tap; the high-risk banner and the
