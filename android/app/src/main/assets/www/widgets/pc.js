@@ -834,6 +834,31 @@ const dcTake = (page, shown) => {
 W['discord-bar'] = {
   needs: ['tick', 'fast'],
   create(box, { o, page, reflow }) {
+    const renderBackground = () => {
+      const mode = o.backgroundMode;
+      if (mode === 'custom' || mode === 'theme') box.dataset.discordBarBackground = mode;
+      else delete box.dataset.discordBarBackground;
+      if (mode === 'custom') {
+        const colour = typeof o.backgroundColor === 'string' && /^#[0-9a-f]{6}$/i.test(o.backgroundColor)
+          ? o.backgroundColor : '#20232b';
+        const parts = colour.slice(1).match(/../g).map(hex => parseInt(hex, 16));
+        box.style.setProperty('--discord-bar-bg-rgb', parts.join(', '));
+        // the text follows the colour, not the theme: dark on a light colour, light on a dark one (relative luminance)
+        // Only where the colour is what is behind the text: a borderless tile drops it, and at a low Widget fill the page
+        // shows through, so the theme's own text colour stays there.
+        const fill = parseFloat(getComputedStyle(box).getPropertyValue('--tile-fill'));
+        if (box.dataset.widgetSurface === 'borderless' || (fill >= 0 && fill < 0.5)) delete box.dataset.discordBarInk;
+        else {
+          const lin = parts.map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+          box.dataset.discordBarInk = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.179 ? 'dark' : 'light';
+        }
+      } else {
+        box.style.removeProperty('--discord-bar-bg-rgb');
+        delete box.dataset.discordBarInk;
+      }
+    };
+    renderBackground();
+    const callButtons = o.callButtons === true;
     let data = null, lastKey = '', busy = null;
     let share = null, shareBusy = false, shareWaiting = false, shareNext = 0;
     const rings = new Map();
@@ -863,7 +888,26 @@ W['discord-bar'] = {
     // Start hidden where it may hide, so the widgets around it don't jump when the first answer says you are not in a
     // channel; the page gives its rows away once every widget is in place.
     if (canHide) { box.hidden = true; queueMicrotask(() => { if (!destroyed) reflow(); }); }
+    const renderCallButtons = (s, ctl, force) => {
+      const key = JSON.stringify([s.channelId, s.channelName, !!s.muted, !!s.deafened, !!ctl, busy]);
+      if (!force && key === lastKey) return;
+      lastKey = key;
+      const callBtn = (kind) => {
+        const { on, ic, label } = dcCall(kind, s);
+        const b = h('button', `dcb-btn ${kind}` + (on ? ' on' : '') + (busy === kind ? ' busy' : ''), icon(ic), h('span', 'dcb-l', label));
+        b.setAttribute('aria-label', t(kind === 'mute' ? 'w.discord.mic' : 'w.discord.sound'));
+        b.setAttribute('aria-pressed', String(on));
+        b.title = label;
+        if (ctl && !busy) b.addEventListener('click', () => act(kind)); else b.disabled = true;
+        return b;
+      };
+      const controls = h('div', 'dcb-call-buttons', callBtn('mute'), callBtn('deafen'));
+      controls.setAttribute('role', 'group');
+      controls.setAttribute('aria-label', s.channelName || t('w.discord.mic') + ' / ' + t('w.discord.sound'));
+      box.replaceChildren(controls);
+    };
     const render = (force = false) => {
+      renderBackground();
       const s = data?.snapshot;
       if (!s?.channelId || !data.enabled || !s.connected) {
         if (canHide) {
@@ -880,25 +924,26 @@ W['discord-bar'] = {
       }
       shownIn = true; awaySince = 0;
       hide(false);
+      const ctl = data.control;
+      if (callButtons) { renderCallButtons(s, ctl, force); return; }
       const live = !!share?.active;
       const quiet = { ...s, members: s.members.map(({ speaking, ...m }) => m), notifications: null };
       const key = JSON.stringify([quiet, data.control, data.share, data.shareState, data.chatTab, data.chatUnread, busy, live, share?.name, shareBusy]);
       if (!force && key === lastKey) { for (const m of s.members) rings.get(m.id)?.classList.toggle('speaking', !!m.speaking); return; }
       lastKey = key;
       rings.clear();
-      const ctl = data.control;
-      const here = s.channels.find((c) => c.id === s.channelId);
-      const av = (m) => dcIco(m.avatar && dcImg('user', m.id, m.avatar), m.name, 'dcb-av');
-      const chips = s.members.map((m) => h('span', 'dcb-chip' + (m.speaking ? ' speaking' : ''), av(m), h('span', null, m.name)));
-      const stack = s.members.slice(0, 5).map((m) => { const a = av(m); if (m.speaking) a.classList.add('speaking'); return a; });
-      // one ring entry per member: the chip (names shown) or the stacked avatar, whichever the size shows
-      s.members.forEach((m, i) => rings.set(m.id, { classList: { toggle: (c, v) => { chips[i].classList.toggle(c, v); stack[i]?.classList.toggle(c, v); } } }));
       const btn = (kind) => {
         const { on, ic, label } = dcCall(kind, s);
         const b = labelled(h('button', `dcb-btn ${kind}` + (on ? ' on' : '') + (busy === kind ? ' busy' : ''), icon(ic), h('span', 'dcb-l', label)), label);
         if (ctl && !busy) b.addEventListener('click', () => act(kind)); else b.disabled = true;
         return b;
       };
+      const here = s.channels.find((c) => c.id === s.channelId);
+      const av = (m) => dcIco(m.avatar && dcImg('user', m.id, m.avatar), m.name, 'dcb-av');
+      const chips = s.members.map((m) => h('span', 'dcb-chip' + (m.speaking ? ' speaking' : ''), av(m), h('span', null, m.name)));
+      const stack = s.members.slice(0, 5).map((m) => { const a = av(m); if (m.speaking) a.classList.add('speaking'); return a; });
+      // one ring entry per member: the chip (names shown) or the stacked avatar, whichever the size shows
+      s.members.forEach((m, i) => rings.set(m.id, { classList: { toggle: (c, v) => { chips[i].classList.toggle(c, v); stack[i]?.classList.toggle(c, v); } } }));
       let screen = null;
       if (live) {
         screen = labelled(h('button', 'dcb-btn share live' + (shareBusy ? ' busy' : ''), icon('screen-share-off'), h('span', 'dcb-l', t('w.discord.shareStop'))), t('w.discord.shareStop'));
@@ -914,12 +959,15 @@ W['discord-bar'] = {
         chatB.addEventListener('click', () => { haptic(); dcOpen('chat'); });
       }
       const btns = [btn('mute'), btn('deafen'), screen, chatB, btn('leave')].filter(Boolean);
+      // a member list scrolled by hand (tall bars) stays where it was when someone joins or leaves
+      const scrolled = box.querySelector('.dcb-chips')?.scrollTop || 0;
       box.replaceChildren(h('div', 'dcb' + (live ? ' live' : ''),
         h('div', 'dcb-info',
           h('div', 'dcb-head', icon('volume-2', 'dcb-vi'), h('b', 'dcb-name', s.channelName || ''), live ? h('span', 'dcb-badge', t('w.discord.live')) : null, here?.guild ? h('span', 'dcb-guild', here.guild) : null),
           h('div', 'dcb-chips', ...chips),
           h('div', 'dcb-stack', ...stack, s.members.length > 5 ? h('span', 'dcb-av dcb-more', '+' + (s.members.length - 5)) : null)),
         h('div', 'dcb-btns n' + btns.length, ...btns)));
+      if (scrolled) { const list = box.querySelector('.dcb-chips'); if (list) list.scrollTop = scrolled; }
     };
     const visible = () => dcVisible(box, page);
     let next = 0, asking = false, shown = false;
@@ -940,7 +988,7 @@ W['discord-bar'] = {
       loadShare().then(() => render());
     };
     // 'fast' also counts down the grace period before hiding
-    return { update: (kind) => { if (destroyed) return; poll(); pollShare(); if (kind !== 'fast' || awaySince) render(); }, destroy: () => { destroyed = true; } };
+    return { update: (kind) => { if (destroyed) return; poll(); if (!callButtons) pollShare(); if (kind !== 'fast' || awaySince) render(); }, destroy: () => { destroyed = true; } };
   },
 };
 

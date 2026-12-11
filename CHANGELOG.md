@@ -2,6 +2,71 @@
 
 ## Unreleased
 
+- **Bambu Lab printer camera (#1554, #1553, [GooDAnDReaDY](https://github.com/GooDAnDReaDY))**: the Bambu Lab printer
+  widget's new **Camera** option shows the printer's camera, a picture now and then or live pictures, for the printer
+  the widget names. The agent pulls it on the local network only (the RTSP stream of the X1, H2, P2S and X2D series
+  with ffmpeg and LAN Mode Liveview, or the A1 and P1 series' own JPEG stream on port 6000) while the widget is on
+  screen; the address and the access code stay on the computer. See [docs/BAMBU.md](docs/BAMBU.md#the-camera).
+- Community add-ons: PhoneBox CYD, the panel on a 2.8" ESP32 touchscreen over USB with a Python bridge (#1567,
+  [mattabott](https://github.com/mattabott)).
+- **Jellyfin widget (#1479, #1434, [Rontaro](https://github.com/Rontaro))**: a read-only widget (Web & data) with what
+  is playing on your Jellyfin server, what one chosen user can continue watching, and the latest additions with
+  posters; each section can be hidden. Off until a server address and an API key are entered in Settings; the key
+  stays on the computer, the phone gets titles and posters through the agent, and the server is asked only while the
+  widget is shown. See [docs/JELLYFIN.md](docs/JELLYFIN.md).
+- **Now Playing covers from a local server on Linux (#1458, #1414, [alexmcgil](https://github.com/alexmcgil))**: a
+  **Trusted artwork server** setting (Settings › Widgets & data › Now playing artwork, Linux only) lets the agent
+  fetch covers from one local origin, such as `http://localhost:8096` for Feishin with a local Jellyfin, which the
+  public-address check refused before. Redirects from it are not followed; clear the field to turn it off.
+- **Browser tab camera rate (#1569, [robsonbaioco](https://github.com/robsonbaioco))**: a share follows a change of
+  the camera's pictures a second saved in the settings, without choosing the tab again; the shared tab is asked for
+  the new rate, and a settings read that gets no answer is given up after 5 seconds.
+- **Phone music on Windows and Linux, and a Now playing source (#1572, [guelfi](https://github.com/guelfi))**: the page
+  overview offers **Phone music** where there is no Mac phone bridge, to turn on the phone's own music in Now playing.
+  A new **Source** option on Now playing picks Auto (computer first), Auto (phone first), Phone only or Computer only,
+  and a tap on the computer | phone switch is kept per widget. The phone's song still stays on the phone.
+- **Discord current channel background (#1468, [RawreeUX](https://github.com/RawreeUX))**: a **Discord bar background**
+  option keeps Discord blue by default, or uses the theme's tile or a custom colour, both following the tile fill; on
+  the theme's tile the buttons take the theme's colours. A tall channel bar shows members' names next to their avatars.
+- **Network speed in bits per second (#1582, #1536, [metergames](https://github.com/metergames))**: **Network speed
+  units** in Settings › Widgets & data › Ping shows the network meters and charts in bits per second (such as 176 Kbps,
+  as in Windows Task Manager) instead of the default bytes per second. The minimum chart scale is still entered in KB/s.
+- **Optional second tap for high-risk Allow (#1473, [claudiotassis](https://github.com/claudiotassis))**: a new switch,
+  **Confirm high-risk Allow with a second tap** in Settings › General › AI coding agent permission prompts, on by
+  default. Turned off, a high-risk Allow, Always allow or approve option takes one tap; the high-risk banner and the
+  countdown stay, and it covers every agent (#1379).
+- **Exchange rates for RUB, ARS and COP (#1501, [serja123](https://github.com/serja123))**: the Exchange rates widget
+  can add the Bank of Russia's rate for RUB, BCRA's for ARS and Banco de la República's TRM for COP, currencies the ECB
+  feed lacks. Each source has its own switch, off by default, and is asked only while a widget on the shown page or
+  the one next to it needs its currency; cross rates go through USD, and each quote names its source and observation date.
+- **Browser extensions may send a tab to the Camera widget (#1579, [robsonbaioco](https://github.com/robsonbaioco))**:
+  **Settings › General › Cameras › Browser extensions allowed to send a tab** takes extension IDs, empty by default.
+  A listed extension may send pictures for browser-tab cameras and read their list, on this computer's own port only,
+  under the same rules as the **Share a tab** page and with no sharing bar in the browser; clearing the list or turning
+  the screen switch off shuts it out at once. PhoneBox ships no extension and trusts none by itself (#1570).
+- **Grok quota account (#1558, [thuysinh4u](https://github.com/thuysinh4u))**: when `~/.grok/auth.json` holds
+  sign-ins of more than one account, the Grok card uses the one that expires last (SuperGrok sign-ins still come
+  before legacy ones), the sign-in the Grok CLI refreshed most recently, instead of the first in the file, which could be an earlier account's and show its plan (such as
+  **Free**) and usage.
+- **Now Playing cover on old WebViews (#1552, [rhkdgus3817-byte](https://github.com/rhkdgus3817-byte))**: on Android
+  System WebView 87 and other engines without CSS `aspect-ratio` (Chromium before 88), the album cover was 0 px wide
+  and never showed. The cover, the Breathe ball, the Battery care ring and the Steam library covers now get their size
+  another way there, and the container-unit fill-in also covers such fallbacks.
+- **Antigravity 2.39 quota card (#1535, [Asil2004](https://github.com/Asil2004))**: a quota group is always named, so
+  when the agy CLI reports only the Claude/GPT group the card shows **Weekly (Claude/GPT)** instead of a bare
+  **Weekly** that read as all Antigravity quota used; a bucket agy marks as disabled (the 5-hour one while the weekly
+  limit is reached) is left out instead of showing 0 %; and a valid usage reply is no longer reported as **Not signed
+  in to Antigravity CLI** because of sign-in wording on stderr. Reading the IDE's own quotas, whose language server no
+  longer shows its token on the command line, is not fixed yet.
+- **Other tools' sign-in files stay free while read (#1559, [antoniocostajce-pixel](https://github.com/antoniocostajce-pixel))**:
+  Claude Code's `.credentials.json` (also in WSL), Grok's `auth.json`, and the session and status files of Claude Code,
+  Codex, Cursor, Pi, OpenCode, Vibe and WorkBuddy are opened with delete sharing and closed at once, so on
+  Windows the owner can delete the file and move a new one in while PhoneBox reads it. Before, that delete failed, and a
+  save through a temp file could leave Claude Code's renewed token behind and sign it out later. A plain rename over an
+  open file still fails on Windows, so the Claude and Grok sign-in files are now opened only when their time or size
+  changed since the last read (and at least every 10 minutes), instead of on every quota check. Installing a hook still
+  reads the settings file exclusively, so it never rewrites a half-saved one.
+
 ## 0.11.0 — 2026-12-09
 
 - **Custom fonts (#1405, #1495, [enesoglu](https://github.com/enesoglu))**: upload a TTF, OTF or WOFF2 file up to 4 MB
