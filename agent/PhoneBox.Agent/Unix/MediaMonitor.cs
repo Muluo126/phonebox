@@ -39,6 +39,10 @@ public sealed class MediaMonitor : BackgroundService
     private long _macPositionMs;
     private long _macLastRawPositionMs;
     private DateTimeOffset _macPositionAt;
+    private DateTimeOffset? _macLastPublishedAt;
+    private DateTimeOffset? _macHeldPublishedAt;
+    private bool _macLastPlaying;
+    private double _macLastRate;
     private string _macAnchorKey = "";
     private bool _macAnchorPlaying;
     private DateTimeOffset _macAnchorAt;
@@ -496,9 +500,15 @@ public sealed class MediaMonitor : BackgroundService
                 (_, "") => uniqueId,
                 _ => uniqueId + "\n" + contentId,
             };
+            // Spotify publishes a new ContentItemIdentifier on every play/pause (macOS 27: checked), so there it does not
+            // name the track: keying on it reset the position and dropped the artwork each time playback was toggled.
+            // The artist and album (with the title in sourceKey) still tell apart two tracks of the same name.
+            if (bundle == "com.spotify.client" && uniqueId.Length == 0) itemId = Str("Artist", "artist") + "\n" + Str("Album", "album");
             var positionKey = sourceKey + "\n" + itemId;
             var now = sampledAt ?? DateTimeOffset.UtcNow;
             LastSampleTicks = System.Diagnostics.Stopwatch.GetTimestamp(); // the position is as of now, whatever the artwork below takes
+            var sameItem = positionKey == _macPositionKey && _macPositionAt != default;
+            var previousRawPositionMs = _macLastRawPositionMs; // the block below overwrites it
             if (positionKey != _macPositionKey)
             {
                 _macPositionKey = positionKey;
@@ -515,9 +525,21 @@ public sealed class MediaMonitor : BackgroundService
             // ElapsedTime is only valid as of the Timestamp the source published it with (browsers publish it on play,
             // pause and seek, not while playing), so the real position is that plus the time since, at the playback rate
             var publishedAt = MacPublishedAt(data, prefix + "Timestamp", now) ?? MacPublishedAt(data, "timestamp", now);
-            if (publishedAt is { } at)
+            var held = publishedAt is { } stale && !playing && sameItem
+                && (stale == _macHeldPublishedAt || (_macLastPlaying && stale == _macLastPublishedAt));
+            if (held)
             {
-                _macPositionMs = MediaTimeline.AdvancePositionMs(rawPosition, (now - at).TotalMilliseconds, playing, playbackRate, durationMs);
+                // The first update after a pause can still carry the ElapsedTime and Timestamp of the last play update
+                // (Spotify: checked), which would put the bar back to where that update left it. Playback ran until now;
+                // the same update read again while paused (the stream's cached reading) keeps that position. A new
+                // ElapsedTime under the old Timestamp is already where playback stopped, so it is not advanced.
+                if (publishedAt != _macHeldPublishedAt && rawPosition == previousRawPositionMs)
+                    _macPositionMs = MediaTimeline.AdvancePositionMs(_macPositionMs, (now - _macPositionAt).TotalMilliseconds, true, _macLastRate, durationMs);
+                _macLastRawPositionMs = rawPosition;
+            }
+            else if (publishedAt is { } at2)
+            {
+                _macPositionMs = MediaTimeline.AdvancePositionMs(rawPosition, (now - at2).TotalMilliseconds, playing, playbackRate, durationMs);
                 _macLastRawPositionMs = rawPosition;
             }
             else if (bundle is "com.spotify.client" or "com.apple.Music")
@@ -534,6 +556,10 @@ public sealed class MediaMonitor : BackgroundService
                 }
             }
             _macPositionAt = now;
+            _macLastPublishedAt = publishedAt;
+            _macHeldPublishedAt = held ? publishedAt : null;
+            _macLastPlaying = playing;
+            _macLastRate = playbackRate;
             if (durationMs > 0) _macPositionMs = Math.Min(_macPositionMs, durationMs);
 
             var artist = Str("Artist", "artist");
