@@ -128,6 +128,8 @@ public sealed class AgentConfig
 
     /// <summary>Trello for the Task board widget and the "a Trello card is due" rule (off by default). The key and the token are write-only and never reach the phone.</summary>
     public TrelloConfig Trello { get; set; } = new();
+    /// <summary>The Jellyfin server of the Jellyfin widget (off by default). The phone gets titles and posters, never the address, the API key or a user's id.</summary>
+    public JellyfinConfig Jellyfin { get; set; } = new();
     /// <summary>Time per app, recorded on this computer for the Computer time widget (Windows; off by default). The phone cannot change it and gets only the totals its widget shows.</summary>
     public ComputerTimeConfig ComputerTime { get; set; } = new();
     /// <summary>The phone's microphone, played into a virtual audio cable (Windows; off by default).</summary>
@@ -1269,7 +1271,7 @@ public sealed partial class ConfigStore(string path)
 
     /// <summary>
     /// Puts back each write-only secret the settings page leaves out of a save: the MQTT password, the Slack token, the
-    /// Ollama API key, the Klipper and OctoPrint printers' API keys, the Bambu Lab printers' access codes and the Trello key and token. Every check runs on its own; true when any
+    /// Ollama and Jellyfin API keys, the Klipper and OctoPrint printers' API keys, the Bambu Lab printers' access codes and the Trello key and token. Every check runs on its own; true when any
     /// put one back, so the body is written again from <paramref name="proposed"/>.
     /// </summary>
     internal static bool KeepWriteOnly(AgentConfig? proposed, AgentConfig current)
@@ -1282,6 +1284,7 @@ public sealed partial class ConfigStore(string path)
         kept |= BambuConfig.KeepAccessCodes(proposed, current.Bambu);
         kept |= OctoPrintConfig.KeepApiKeys(proposed, current.OctoPrint);
         kept |= TrelloConfig.KeepSecrets(proposed, current.Trello);
+        kept |= JellyfinConfig.KeepApiKey(proposed, current.Jellyfin);
         return kept;
     }
 
@@ -1676,6 +1679,7 @@ public sealed partial class ConfigStore(string path)
         c.OctoPrint = OctoPrintConfig.Normalized(c.OctoPrint);
         c.Websites = WebsiteConfig.Normalized(c.Websites);
         c.Trello = TrelloConfig.Normalized(c.Trello);
+        c.Jellyfin = JellyfinConfig.Normalized(c.Jellyfin);
         c.ComputerTime = ComputerTimeConfig.Normalized(c.ComputerTime);
         c.PhoneMic ??= new();
         var mic = c.PhoneMic;

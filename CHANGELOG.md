@@ -4,6 +4,11 @@
 
 - Community add-ons: PhoneBox CYD, the panel on a 2.8" ESP32 touchscreen over USB with a Python bridge (#1567,
   [mattabott](https://github.com/mattabott)).
+- **Jellyfin widget (#1479, #1434, [Rontaro](https://github.com/Rontaro))**: a read-only widget (Web & data) with what
+  is playing on your Jellyfin server, what one chosen user can continue watching, and the latest additions with
+  posters; each section can be hidden. Off until a server address and an API key are entered in Settings; the key
+  stays on the computer, the phone gets titles and posters through the agent, and the server is asked only while the
+  widget is shown. See [docs/JELLYFIN.md](docs/JELLYFIN.md).
 - **Optional second tap for high-risk Allow (#1473, [claudiotassis](https://github.com/claudiotassis))**: a new switch,
   **Confirm high-risk Allow with a second tap** in Settings › General › AI coding agent permission prompts, on by
   default. Turned off, a high-risk Allow, Always allow or approve option takes one tap; the high-risk banner and the
