@@ -147,7 +147,7 @@ internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink u
             }
             var claude = config.Get().Claude;
             var access = Lan.AuthorizeRequest(lan, ctx.Request.Method, ctx.Request.Path, origin,
-                ctx.Request.Headers.Authorization, ctx.Request.Query["token"], claude);
+                ctx.Request.Headers.Authorization, ctx.Request.Query["token"], claude, IsIosApp(ctx.Request.Headers));
             if (access == Lan.LanAccess.Denied)
             {
                 ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
