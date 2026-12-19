@@ -117,7 +117,7 @@ export const FALLBACK_PAGES = [{
 }];
 
 export const DEFAULT_CFG = {
-  weather: { city: 'Tallinn', lat: 59.437, lon: 24.745, unit: 'celsius', model: '' },
+  weather: { city: 'Tallinn', lat: 59.437, lon: 24.745, unit: 'celsius', model: '', source: 'open-meteo' },
   night: { enabled: true, start: '00:30', end: '07:30', brightness: 0.02 },
   display: { showSeconds: true, idleReturnSec: 90, vibrate: true, confirmHighRiskSecondTap: true, finishToast: true, finishToastSec: 3, finishSound: false, approvalSound: false, notifySound: false, tapSound: false, finishTone: 'rising', approvalTone: 'beeps', notifyTone: 'beeps', finishSoundVolume: 70, volumeKeys: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, controlsSide: 'none', pageBar: 'dots', pageBarSide: 'bottom' },
   opencode: { alwaysCountdownSec: 10 },
@@ -1138,7 +1138,14 @@ const wxPlace = () => {
   return { lat: la, lon: lo, usable };
 };
 // the model is part of the key: another model is another forecast, fetched now rather than in up to 14 minutes
-const weatherKey = () => { const { lat, lon, usable } = wxPlace(); const model = wxModel(); return `v3:${usable ? `${lat},${lon}` : 'noplace'}${model ? ':' + model : ''}`; };
+const wxSource = () => (cfg.weather?.source === 'caiyun' ? 'caiyun' : 'open-meteo');
+const weatherKey = () => {
+  const { lat, lon, usable } = wxPlace();
+  const source = wxSource();
+  const model = source === 'caiyun' ? '' : wxModel();
+  const token = source === 'caiyun' && cfg.weather?.tokenSet ? ':token' : '';
+  return `v3:${source}:${usable ? `${lat},${lon}` : 'noplace'}${model ? ':' + model : ''}${token}`;
+};
 // the agent passes only known model names; this guard keeps a hand-edited cached config out of the URL as well
 const wxModel = () => (/^[a-z0-9_]{1,40}$/.test(cfg.weather?.model || '') ? cfg.weather.model : '');
 export async function loadWeather(force = false) {
@@ -1159,16 +1166,22 @@ export async function loadWeather(force = false) {
   // also wait for the first agent config when no cached config exists, so FALLBACK_PAGES never leaks default coordinates
   if (!(anyNeeds('weather') || aodWeatherWanted()) || (!PREVIEW && cfgVersion === null && !store.get('cfg', null))) return;
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day' +
-      '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
-      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,daylight_duration,uv_index_max' +
-      '&timezone=auto&forecast_days=7' + (wxModel() ? '&models=' + wxModel() : '');
-    const ctl = new AbortController();
-    setTimeout(() => ctl.abort(), 8000);
-    const r = await safeFetch(url, { signal: ctl.signal });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const data = await r.json();
+    let data;
+    if (wxSource() === 'caiyun') {
+      // the agent fetches Caiyun with the token from the settings; the phone never sees the token
+      data = await api('/weather', 'GET', 15000);
+    } else {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day' +
+        '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,daylight_duration,uv_index_max' +
+        '&timezone=auto&forecast_days=7' + (wxModel() ? '&models=' + wxModel() : '');
+      const ctl = new AbortController();
+      setTimeout(() => ctl.abort(), 8000);
+      const r = await safeFetch(url, { signal: ctl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      data = await r.json();
+    }
     // an error answer (from Open-Meteo or the agent's fallback) must not be kept as the forecast for 14 minutes
     if (!data || !data.current) throw new Error('no forecast');
     if (weatherKey() !== key) return; // the place changed while this was on its way

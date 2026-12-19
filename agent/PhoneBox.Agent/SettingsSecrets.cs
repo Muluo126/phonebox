@@ -23,6 +23,7 @@ internal static class SettingsSecrets
         ("steam", "apiKey"),
         ("controls", "spotifyToken"), ("controls", "spotifyRefreshToken"), ("controls", "plexToken"),
         ("photos", "immichKey"),
+        ("weather", "token"),
     ];
 
     /// <summary>A same-origin fetch by the settings page, as browsers mark it. The phone's proxy and scripts send no such headers.</summary>
@@ -85,6 +86,9 @@ internal static class SettingsSecrets
         if (proposed.Photos is { } photos && stored.Photos is { } oldPhotos)
             photos.ImmichKey = Or(HasValue(body, "photos", "immichKey") ? photos.ImmichKey ?? "" : null, oldPhotos.ImmichKey,
                 SameAddress(photos.ImmichUrl, oldPhotos.ImmichUrl)) ?? "";
+        // a save that leaves the Caiyun token out keeps the stored one; "" clears it
+        if (proposed.Weather is { } weather && stored.Weather is { } oldWeather)
+            weather.Token = Or(weather.Token, oldWeather.Token) ?? "";
         // a camera sent without its address keeps the stored address of the same id and kind; a row with a new id gets none
         if (proposed.Cameras?.Sources is { } cameras && stored.Cameras?.Sources is { } oldCameras)
             foreach (var i in CamerasWithoutUrl(body))

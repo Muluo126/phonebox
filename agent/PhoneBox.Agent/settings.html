@@ -901,9 +901,17 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
               <option value="meteofrance_seamless">Météo-France</option>
               <option value="cma_grapes_global">CMA GRAPES</option>
             </select></div>
+          <div class="field"><label for="weatherSource" data-i18n="s.weather.source">Weather source</label>
+            <select id="weatherSource" data-bind="weather.source">
+              <option value="open-meteo" data-i18n="s.weather.sourceOpenMeteo">Open-Meteo (phone)</option>
+              <option value="caiyun" data-i18n="s.weather.sourceCaiyun">Caiyun Weather (computer)</option>
+            </select></div>
+          <div class="field" id="caiyunTokenField"><label for="weatherToken" data-i18n="s.weather.caiyunToken">Caiyun API token</label>
+            <input type="password" id="weatherToken" data-bind="weather.token" autocomplete="new-password" spellcheck="false" placeholder="Paste the Caiyun token" data-i18n-placeholder="s.weather.caiyunTokenPlaceholder"></div>
         </div>
         <p class="hint" style="margin:8px 0 0" data-i18n="s.weather.modelHint">Apps and models disagree by a degree or two. Only Automatic and GFS supply every value: with another model the UV index, and with some also the chance of rain, may be missing.</p>
         <p class="hint" style="margin:8px 0 0" data-i18n="s.weather.openMeteoHint">The phone asks Open-Meteo for this location only while a page has a widget that uses the weather (weather, forecast, sun &amp; moon, a clock with its weather line, Custom HTML).</p>
+        <p class="hint" id="caiyunHint" style="margin:8px 0 0" data-i18n="s.weather.caiyunHint">Caiyun forecasts are fetched by this computer; the token stays here. Save, then reopen the phone panel.</p>
       </div>
 
       <div class="card" data-area="data">
@@ -1976,6 +1984,7 @@ codex</pre>
 <script src="../panel/locale-zz-listen-silence.js"></script>
 <script src="../panel/locale-zz-second-brain.js"></script>
 <script src="../panel/locale-zz-weather.js"></script>
+<script src="../panel/locale-zz-caiyun.js"></script>
 <script src="../panel/locale-zz-audio-devices.js"></script>
 <script src="../panel/locale-zz-app-output.js"></script>
 <script src="../panel/locale-zz-skip-buttons.js"></script>
@@ -8422,6 +8431,12 @@ function bindLanguage() {
   if ($('displayLangSel')) $('displayLangSel').onchange = (e) => onPick(e.target.value);
 }
 
+function syncWeatherSource() {
+  const caiyun = ($('weatherSource')?.value || 'open-meteo') === 'caiyun';
+  if ($('caiyunTokenField')) $('caiyunTokenField').hidden = !caiyun;
+  if ($('caiyunHint')) $('caiyunHint').hidden = !caiyun;
+}
+
 function bindForm() {
   drawWallpaperCrop();
   renderAppearanceSettings();
@@ -8474,6 +8489,7 @@ function bindForm() {
       if (p === 'display.controlsSide') renderControlsSide();
       if (TONE_SOUNDS.some((sound) => p === `display.${sound}Sound`)) renderTones();
       if (p === 'photos.source' || p === 'photos.immichUrl' || p === 'photos.immichKey') renderPhotoSource();
+      if (p === 'weather.source') syncWeatherSource();
       changed();
     };
   });
@@ -8506,6 +8522,7 @@ function bindForm() {
   renderControlsSide();
   renderTones();
   renderPhotoSource();
+  syncWeatherSource();
   $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
 }
 

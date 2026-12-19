@@ -257,7 +257,12 @@ public sealed class AgentConfig
         // the plugins (#40) this phone may fetch with GET /api/plugin, and the plugin API versions this agent speaks
         plugins = (plugins ?? []).Select(p => new { p.Id, p.Rev, p.Api, p.Widgets }),
         pluginApi = new[] { PluginIds.Api },
-        weather = Weather,
+        // the Caiyun token stays on this computer: the phone asks /api/weather for the forecast
+        weather = new
+        {
+            Weather.City, Weather.Lat, Weather.Lon, Weather.Unit, Weather.Model, Weather.Source,
+            tokenSet = !string.IsNullOrEmpty(Weather.Token),
+        },
         // never the extra Codex homes: their folders stay on this computer (the quota cards carry the labels)
         codexBar = CodexBar.ForPhone(),
         night = Night,
@@ -484,6 +489,10 @@ public sealed class WeatherConfig
     /// </summary>
     [JsonConverter(typeof(WeatherModelJsonConverter))]
     public string Model { get; set; } = "";
+    /// <summary>"open-meteo" (the default, fetched by the phone) or "caiyun" (fetched by this computer; see CaiyunWeather).</summary>
+    public string Source { get; set; } = "open-meteo";
+    /// <summary>The Caiyun Weather API token. Kept out of /api/config and redacted for non-settings callers.</summary>
+    public string Token { get; set; } = "";
 }
 
 public sealed class PingConfig
@@ -2306,6 +2315,8 @@ public sealed partial class ConfigStore(string path)
         c.Weather ??= new();
         c.Weather.Unit = WeatherUnitJsonConverter.Normalize(c.Weather.Unit);
         c.Weather.Model = WeatherModelJsonConverter.Normalize(c.Weather.Model);
+        c.Weather.Source = string.Equals(c.Weather.Source?.Trim(), "caiyun", StringComparison.OrdinalIgnoreCase) ? "caiyun" : "open-meteo";
+        c.Weather.Token = (c.Weather.Token ?? "").Trim();
         c.CodexBar ??= new();
         c.Plugins ??= new(StringComparer.Ordinal);
         // The same ids as the checkboxes in settings.html (cb_claude, cb_codex, cb_antigravity, cb_grok, cb_ollama, cb_vibe,

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Weather: an optional Caiyun source with its token in Settings**: **Settings › General › Weather** now has a source
+  choice (Open-Meteo, the default, or Caiyun Weather) and a Caiyun API token field. Caiyun forecasts are fetched by the
+  agent, so the token never reaches the phone, and are normalized into the same shape as Open-Meteo so the existing
+  weather, forecast, sun and clock widgets keep working. The source and token are kept out of `/api/config`; the token is
+  redacted for non-settings callers of `/api/settings` and preserved when a save leaves it out.
 - **iOS: the weather no longer says "unavailable" after a place change**: the panel fetches a forecast from Open-Meteo
   itself, and only falls back to the agent's feed proxy when that fails. The iOS app had no way to use that fallback —
   its "USB" is a loopback pipe the agent dials into the Wi-Fi port, so it is judged by the Wi-Fi list, which did not

@@ -2133,6 +2133,9 @@ app.MapGet("/api/work", (SessionMonitor s, GitHubMonitor gh, ConfigStore cfg) =>
 });
 
 app.MapGet("/api/proxy", (string? url, CancellationToken ct) => WidgetFeedProxy.FetchAsync(url, ct));
+// The panel's optional Caiyun weather source: the token and the request stay on this computer, and the phone gets the
+// same forecast shape the weather widgets already read from Open-Meteo.
+app.MapGet("/api/weather", (ConfigStore cfg, CancellationToken ct) => CaiyunWeather.FetchAsync(cfg.Get().Weather, ct));
 
 app.MapGet("/api/procs", (ProcessMonitor procs, int? top, string? group) =>
 {
